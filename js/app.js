@@ -12,6 +12,7 @@ import { deadlinesView, schoolYearView } from './views/deadlines.js';
 import { syncView } from './views/sync.js';
 import { calendarView } from './views/calendar.js';
 import { searchView } from './views/search.js';
+import { captureView } from './views/capture.js';
 import { timetableView } from './views/timetable.js';
 import { ensureDivis } from './views/divis.js';
 import { listsView, listView, newListView, templatesView, templateEditView } from './views/lists.js';
@@ -28,6 +29,7 @@ const routes = [
   [/^\/fristen$/, (m, query) => deadlinesView({ query })],
   [/^\/kalender$/, () => calendarView()],
   [/^\/suche$/, () => searchView()],
+  [/^\/erfassen$/, (m, query) => captureView({ query })],
   [/^\/stundenplan$/, (m, query) => timetableView({ query })],
   [/^\/fristen\/schuljahr$/, (m, query) => schoolYearView({ query })],
   [/^\/kurs\/neu$/, () => newCourseView()],
@@ -35,7 +37,7 @@ const routes = [
   [/^\/kurs\/([\w-]+)\/(schueler|fehlzeiten|listen|bearbeiten)$/, (m, query) => courseView({ id: m[1], tab: m[2], query })],
   [/^\/kurs\/([\w-]+)\/s\/([\w-]+)$/, (m) => studentView({ id: m[1], sid: m[2] })],
   [/^\/einstellungen$/, () => settingsView({}, { onWiped: () => showLock(lockRoot, onUnlocked) })],
-  [/^\/hilfe$/, () => helpView()],
+  [/^\/hilfe$/, (m, query) => helpView({ query })],
   [/^\/abgleich$/, () => syncView()],
   [/^\/listen$/, (m, query) => listsView({ query })],
   [/^\/liste\/neu$/, (m, query) => newListView({ query })],

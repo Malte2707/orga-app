@@ -10,6 +10,7 @@ import { calendarOccurrences, agendaHtml, calendarActions, hasCalendars } from '
 import { mailButton } from './settings.js';
 import { todayLessonsCard } from './timetable.js';
 import { openExcusesByCourse } from './absences.js';
+import { mailLinkHtml } from './capture.js';
 
 export function homeView() {
   const today = todayISO();
@@ -42,7 +43,7 @@ export function homeView() {
     title: 'Heute',
     html: html`
       <div class="page-head"><div><p class="muted">${dateLabel}</p><h1>Heute &amp; diese Woche</h1></div>
-        <div class="head-actions"><a class="btn" href="#/suche" aria-label="Suchen">⌕ Suchen</a>${mailButton()}<button class="btn" data-action="addDeadline">+ Frist</button></div></div>
+        <div class="head-actions"><a class="btn" href="#/suche" aria-label="Suchen">⌕ Suchen</a>${mailButton()}<a class="btn" href="#/erfassen" title="Mail aus Apple Mail als Aufgabe, Frist oder Notiz übernehmen">✉︎ Aus Mail</a><button class="btn" data-action="addDeadline">+ Frist</button></div></div>
 
       ${hint ? html`<a class="sync-banner" href="#/abgleich"><span aria-hidden="true">⇅</span>
         <span class="grow">${hint}</span><strong>Jetzt abgleichen</strong></a>` : ''}
@@ -69,7 +70,7 @@ export function homeView() {
           ${dueTodos.length ? html`<ul class="list todo-list">${dueTodos.map(({ e, l }) => {
             const due = e.dueDate ?? l.dueDate;
             return html`<li><input type="checkbox" data-change="toggleItem" data-eid="${e.id}" aria-label="Erledigt: ${e.text}">
-              <span class="grow">${e.text}<br><a class="small muted" href="#/liste/${l.id}">${[l.courseId ? store.get('courses', l.courseId)?.name : '', l.title].filter(Boolean).join(' · ')}</a></span>
+              <span class="grow">${e.text}${e.mail ? html` ${mailLinkHtml(e.mail)}` : ''}<br><a class="small muted" href="#/liste/${l.id}">${[l.courseId ? store.get('courses', l.courseId)?.name : '', l.title].filter(Boolean).join(' · ')}</a></span>
               <span class="small ${due < today ? 'warn' : 'muted'}">${fmtDate(due)}</span></li>`;
           })}</ul>` : html`<p class="muted">Nichts fällig in den nächsten 7 Tagen.</p>`}
           <p class="small"><a href="#/listen">Alle Listen</a></p>

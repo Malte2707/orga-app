@@ -4,6 +4,7 @@ import { html, fmtDate, todayISO } from '../util.js';
 import { formDialog, confirmDialog } from '../ui.js';
 import { entryId, paidState, fmtEuro } from '../checklists.js';
 import { studentAbsencesSection, absenceActions } from './absences.js';
+import { mailLinkHtml } from './capture.js';
 
 export function studentView({ id, sid }) {
   const course = store.get('courses', id);
@@ -47,7 +48,7 @@ export function studentView({ id, sid }) {
             <button class="btn primary" type="submit">Notiz speichern</button>
           </form>
           <ul class="list notes">${notes.map((n) => html`<li>
-            <div class="grow"><span class="muted small">${fmtDate(n.date)}</span><p class="note-text">${n.text}</p></div>
+            <div class="grow"><span class="muted small">${fmtDate(n.date)}</span>${n.mail ? html` ${mailLinkHtml(n.mail)}` : ''}<p class="note-text">${n.text}</p></div>
             <button type="button" class="icon-btn" data-action="delNote" data-nid="${n.id}" aria-label="Notiz löschen" title="Löschen">✕</button></li>`)}</ul>
           <p class="small muted">Nur sachliche, unterrichtsbezogene Beobachtungen notieren.</p>
         </section>

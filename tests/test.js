@@ -4,6 +4,7 @@ import { mergeData, findDuplicateStudents, changedSince, stripRetired, hasRetire
 import { divisListId, divisEntryId, divisDeadline, divisPlan, coursesForDeadline, deadlineComplete } from '../js/divis.js';
 import { newKdf, deriveKey, deriveRawKey, keyFromRaw, wipeBytes, seal, open } from '../js/crypto.js';
 import { wrapRawKey, unwrapRawKey } from '../js/biometric.js';
+import { safeMailLink, senderName, mailFromParams, mailFromPasted, mailTitle, mailNoteText, mailRef } from '../js/mail.js';
 import { esc, html } from '../js/util.js';
 import { daysBetween, endOfWeek, parseLeadDays, schoolYearOf, isRelevant, alarmTrigger, buildIcs } from '../js/deadlines.js';
 import { parseIcs, parseIcsDate, expandEvents, occurrenceDates, pruneEvents, normalizeCalendarUrl, rruleSupported } from '../js/ical.js';
@@ -101,6 +102,23 @@ eq('Archivierter Kurs bekommt keine Liste', divisPlan([{ ...kurs, archived: true
 eq('Allgemeine Frist gilt für alle Kurse des Jahres', coursesForDeadline(dls[0], [kurs, kurs2, { ...kurs, id: 'k3', schoolYear: '2025/26' }]).map((c) => c.id), ['k1', 'k2']);
 eq('Frist erledigt, wenn alle abgehakt', deadlineComplete(dls[0], [kurs, kurs2], () => true), true);
 eq('Frist offen, wenn einer fehlt', deadlineComplete(dls[0], [kurs, kurs2], (id) => id === 'k1'), false);
+
+// Mail → Orga
+const mlink = 'message://%3cABC123.456@mail.schule.example%3e';
+eq('Mail-Link gültig', safeMailLink(mlink), mlink);
+eq('Mail-Link: andere Schemata abgelehnt', ['javascript:alert(1)', 'https://x.example/%3ca%3e', 'message://%3ca%3e" onclick="x', 'message://abc'].map(safeMailLink), [null, null, null, null]);
+eq('Absender: Name aus „Name <Adresse>“', senderName('"Schulleitung Muster" <sl@schule.example>'), 'Schulleitung Muster');
+eq('Absender: nur Adresse', senderName('sl@schule.example'), 'sl@schule.example');
+const mq = new URLSearchParams(`titel=${encodeURIComponent('AW: Zeugniskonferenz 6c')}&von=${encodeURIComponent('Sekretariat <sek@schule.example>')}&datum=2026-12-05&link=${encodeURIComponent(mlink)}`);
+const parsed = mailFromParams(mq);
+eq('Mail aus Adresse gelesen', parsed, { subject: 'AW: Zeugniskonferenz 6c', from: 'Sekretariat <sek@schule.example>', date: '2026-12-05', link: mlink });
+eq('Mail: Titel ohne AW/WG', mailTitle({ subject: 'AW: WG: Zeugniskonferenz 6c' }), 'Zeugniskonferenz 6c');
+eq('Mail: Notiztext', mailNoteText(parsed), 'Mail von Sekretariat: Zeugniskonferenz 6c');
+eq('Mail: gespeicherte Angaben', mailRef(parsed), { subject: 'AW: Zeugniskonferenz 6c', from: 'Sekretariat', date: '2026-12-05', link: mlink });
+eq('Mail aus eingefügter Adresse', mailFromPasted(`https://malte.example/orga-app/#/erfassen?${mq}`)?.subject, 'AW: Zeugniskonferenz 6c');
+eq('Mail: ungültiger Link wird verworfen, Rest bleibt', mailFromParams(new URLSearchParams('titel=Hallo&link=javascript%3Aalert(1)&datum=05.12.2026')), { subject: 'Hallo', from: '', date: null, link: null });
+eq('Mail: ohne Betreff und Link → nichts', mailFromParams(new URLSearchParams('von=x')), null);
+eq('Mail: Steuerzeichen entfernt', mailFromParams(new URLSearchParams(`titel=${encodeURIComponent('Zeile1\nZeile2')}`)).subject, 'Zeile1 Zeile2');
 
 // Escaping
 eq('esc', esc('<b>"x"</b>'), '&lt;b&gt;&quot;x&quot;&lt;/b&gt;');

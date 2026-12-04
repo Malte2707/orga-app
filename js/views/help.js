@@ -1,9 +1,42 @@
 // Hilfe: Installation, Datenschutz, Bedienung.
-import { html } from '../util.js';
+import { html, toast } from '../util.js';
 
-export function helpView() {
+/** Skript für den Kurzbefehl „Mail → Orga“ (Aktion „JavaScript für Automation ausführen“, nur Mac). */
+export function mailShortcutScript(appUrl) {
+  return `function run(input, parameters) {
+  const Mail = Application('Mail');
+  const sel = Mail.selection();
+  if (!sel || sel.length === 0) return 'Bitte zuerst in Mail eine Mail auswählen.';
+  const m = sel[0];
+  const d = m.dateReceived();
+  const pad = (n) => String(n).padStart(2, '0');
+  const q = [
+    'titel=' + encodeURIComponent(m.subject() || ''),
+    'von=' + encodeURIComponent(m.sender() || ''),
+    'datum=' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()),
+    'link=' + encodeURIComponent('message://%3c' + m.messageId() + '%3e'),
+  ].join('&');
+  const url = '${appUrl}#/erfassen?' + q;
+  const app = Application.currentApplication();
+  app.includeStandardAdditions = true;
+  app.setTheClipboardTo(url);
+  app.openLocation(url);
+  return url;
+}`;
+}
+
+const appUrl = () => `${location.origin}${location.pathname}`;
+
+export function helpView({ query } = {}) {
+  const section = query?.get('abschnitt');
   return {
     title: 'Hilfe',
+    mount(root) { if (section) root.querySelector(`#${CSS.escape(section)}`)?.scrollIntoView(); },
+    actions: {
+      async copyScript() {
+        try { await navigator.clipboard.writeText(mailShortcutScript(appUrl())); toast('Skript kopiert.'); } catch { toast('Kopieren nicht möglich – bitte markieren und kopieren.', 'warn'); }
+      },
+    },
     html: html`
       <div class="page-head"><h1>Hilfe</h1></div>
       <div class="two-col">
@@ -80,6 +113,26 @@ export function helpView() {
               <li>Entschuldigung: zuerst „offen“, später „entschuldigt“ oder „unentschuldigt“. Offene erscheinen auf der Startseite.</li>
               <li>Die Übersicht im Kurs zählt Fehlstunden und unentschuldigte Stunden je Halbjahr – für das Zeugnis.</li>
               <li>Datenschutz: bewusst ohne Freitext. Keine Gründe oder Gesundheitsangaben speichern.</li></ul>
+          </section>
+          <section class="card prose" id="mail">
+            <h2>Mail → Orga (Apple Mail am Mac)</h2>
+            <p>Aus einer Mail wird mit einem Klick eine <strong>Aufgabe</strong>, eine <strong>Frist</strong> oder eine
+              <strong>Notiz</strong> zu einer Schülerin / einem Schüler – mit Link zurück zur Mail. Gespeichert werden nur
+              Betreff, Absender und Datum, nicht der Mailtext.</p>
+            <h3>Einmal einrichten (Mac)</h3>
+            <ol><li>App <strong>Kurzbefehle</strong> öffnen → <strong>+</strong>, Name <code>Mail → Orga</code>.</li>
+              <li>Aktion <strong>„JavaScript für Automation ausführen“</strong> hinzufügen und den vorhandenen Text durch dieses Skript ersetzen:
+                <button type="button" class="btn small" data-action="copyScript">Skript kopieren</button></li>
+              <li>Rechts unter <strong>Details</strong> (ⓘ): <strong>„Als Schnellaktion verwenden“</strong> und
+                <strong>„Tastaturkurzbefehl hinzufügen“</strong> (z. B. <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>M</kbd>).</li>
+              <li>Beim ersten Start fragt der Mac, ob Kurzbefehle <strong>Mail steuern</strong> darf → erlauben.</li></ol>
+            <h3>Benutzen</h3>
+            <ol><li>In Apple Mail eine Mail auswählen und den Tastaturkurzbefehl drücken (oder Menü Mail → Dienste → „Mail → Orga“).</li>
+              <li>Die Orga-App öffnet „Aus Mail übernehmen“: auswählen, was daraus wird, und <strong>Übernehmen</strong>.</li>
+              <li>Öffnet sich stattdessen ein Safari-Tab: Tab schließen, in der Orga-App <strong>✉︎ Aus Mail → Aus Zwischenablage übernehmen</strong>.</li></ol>
+            <details><summary>Skript anzeigen</summary><pre class="code">${mailShortcutScript(appUrl())}</pre></details>
+            <p class="small muted">Das Symbol ✉︎ an Aufgaben, Fristen und Notizen öffnet die Mail wieder in Apple Mail (auf dem Gerät, auf dem die Mail liegt).
+              iPhone/iPad: Mails lassen sich dort (noch) nicht direkt übernehmen.</p>
           </section>
           <section class="card prose">
             <h2>Dienstmail &amp; Suche</h2>

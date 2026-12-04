@@ -391,3 +391,12 @@ kbd { font: inherit; font-size: .85em; padding: .05rem .35rem; border: 1px solid
 .lesson-list li { align-items: center; }
 .lesson-p { flex: 0 0 6.5rem; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .lesson-list .grow a { font-weight: 600; color: var(--text); text-decoration: none; }
+
+/* Mail → Orga */
+fieldset[data-kind] { border: 0; padding: 0; margin: 0; min-width: 0; }
+.seg-choice { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+.seg-choice legend { width: 100%; }
+.mail-card p { margin: .2rem 0; overflow-wrap: anywhere; }
+.mail-ref { white-space: nowrap; text-decoration: none; font-weight: 400; }
+a.mail-ref:hover { text-decoration: underline; }
+pre.code { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: .6rem .75rem; overflow-x: auto; font-size: .78rem; line-height: 1.4; white-space: pre; }

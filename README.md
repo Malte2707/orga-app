@@ -1,7 +1,7 @@
 # Orga-App (Lehrkraft-Cockpit)
 
 Persönliche Organisations-App als Progressive Web App: Kurse & Kurslisten (Stufe 1), Checklisten & Vorlagen
-mit Übergabe an die Erinnerungen-App (Stufe 2), Fristen, Startseite „Heute“ und Kalender-Export (Stufe 3), Abgleich zwischen Geräten über die Wolke (Stufe 4), Schulkalender-Import, Mail-Schnellzugriff und Suche (Stufe 5), Fehlzeiten und Stundenplan (Stufe 6). Seit v1.6 speichert die App **keine Noten** mehr: Noten kommen direkt in DiViS, jeder Kurs hat dafür die Checkliste „Noten in DiViS eingetragen (Q1–Q4)“, gekoppelt an die Fristen, und es gibt einen Button „DiViS öffnen“. Alle Daten bleiben verschlüsselt auf dem Gerät; auf dem Server liegt nur der Programmcode.
+mit Übergabe an die Erinnerungen-App (Stufe 2), Fristen, Startseite „Heute“ und Kalender-Export (Stufe 3), Abgleich zwischen Geräten über die Wolke (Stufe 4), Schulkalender-Import, Mail-Schnellzugriff und Suche (Stufe 5), Fehlzeiten und Stundenplan (Stufe 6). Seit v1.6 speichert die App **keine Noten** mehr: Noten kommen direkt in DiViS, jeder Kurs hat dafür die Checkliste „Noten in DiViS eingetragen (Q1–Q4)“, gekoppelt an die Fristen, und es gibt einen Button „DiViS öffnen“. Seit v1.8 lassen sich Mails aus Apple Mail per Kurzbefehl als Aufgabe, Frist oder Notiz übernehmen (mit Link zurück zur Mail). Alle Daten bleiben verschlüsselt auf dem Gerät; auf dem Server liegt nur der Programmcode.
 
 - Konzept: liegt nur lokal im Projektordner (wird nicht veröffentlicht)
 - CORS-Test Schuldock-WebDAV: [docs/CORS-Test.md](docs/CORS-Test.md) → **blockiert**, Plan (c) für Stufe 4: verschlüsselte Datei über den Wolke-Ordner
@@ -23,6 +23,7 @@ css/app.css
 js/app.js          Router, Ereignisse, Service-Worker-Registrierung
 js/crypto.js       PBKDF2 + AES-GCM
 js/store.js        Datenhaltung (verschlüsselt), Export/Import
+js/mail.js         „Mail → Orga“: Angaben aus Apple Mail prüfen (nur message://-Links, kein Mailtext)
 js/biometric.js    Entsperren mit Touch ID / Face ID (Passkey mit WebAuthn-PRF, umhüllt den Datenschlüssel)
 js/divis.js        DiViS-Checkliste je Kurs (Q1–Q4), Kopplung an die Fristen
 js/names.js        Kurslisten-Import (datensparsam)

@@ -7,6 +7,7 @@ import {
 } from '../deadlines.js';
 import { findStudentNames } from '../checklists.js';
 import { sendToReminders } from './lists.js';
+import { mailLinkHtml } from './capture.js';
 
 const courseName = (id) => (id ? store.get('courses', id)?.name ?? '' : '');
 const studentNames = () => store.all('students').map((s) => s.displayName);
@@ -69,7 +70,7 @@ export function deadlineRow(dl, today = todayISO()) {
     <div class="grow">
       <div class="dl-title">${dl.title}</div>
       <div class="small muted">${weekdayDate(dl.date)}${dl.time ? ` · ${dl.time} Uhr` : ''}${dl.courseId ? ` · ${courseName(dl.courseId)}` : ''}
-        · <span class="dl-cat">${CATEGORIES[dl.category]}${dl.term ? ` Q${dl.term}` : ''}</span></div>
+        · <span class="dl-cat">${CATEGORIES[dl.category]}${dl.term ? ` Q${dl.term}` : ''}</span>${dl.mail ? html` · ${mailLinkHtml(dl.mail)}` : ''}</div>
     </div>
     <span class="dl-rel">${dl.done ? 'erledigt' : relativeDay(days)}</span>
     <span class="list-actions">

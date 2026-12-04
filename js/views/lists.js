@@ -7,6 +7,7 @@ import {
   findStudentNames, BUILTIN_TEMPLATES,
 } from '../checklists.js';
 import { toggleEntry } from './divis.js';
+import { mailLinkHtml } from './capture.js';
 
 // ---------------- Daten-Helfer ----------------
 export function studentsForList(list) {
@@ -135,7 +136,7 @@ export function listsView({ query }) {
           const due = e.dueDate ?? l.dueDate;
           return html`<li>
             <input type="checkbox" data-change="toggleItem" data-eid="${e.id}" aria-label="Erledigt: ${e.text}">
-            <span class="grow">${e.text}<br><a class="small muted" href="#/liste/${l.id}">${[courseName(l.courseId), l.title].filter(Boolean).join(' · ')}</a></span>
+            <span class="grow">${e.text}${e.mail ? html` ${mailLinkHtml(e.mail)}` : ''}<br><a class="small muted" href="#/liste/${l.id}">${[courseName(l.courseId), l.title].filter(Boolean).join(' · ')}</a></span>
             ${due ? html`<span class="small ${isOverdue(due) ? 'warn' : 'muted'}">${fmtDate(due)}</span>` : ''}</li>`;
         })}</ul>
         ${openTodos.length > 15 ? html`<p class="small muted">… und ${openTodos.length - 15} weitere</p>` : ''}
@@ -258,7 +259,7 @@ export function listView({ id }) {
       </form>
       <ul class="list todo-list">${items.map((e) => html`<li class="${e.done ? 'done' : ''}">
         <input type="checkbox" data-change="toggleItem" data-eid="${e.id}" ${e.done ? 'checked' : ''} aria-label="Erledigt: ${e.text}">
-        <span class="grow item-text">${e.text}</span>
+        <span class="grow item-text">${e.text}${e.mail ? html` ${mailLinkHtml(e.mail)}` : ''}</span>
         ${e.dueDate ? html`<span class="small ${isOverdue(e.dueDate) && !e.done ? 'warn' : 'muted'}">${fmtDate(e.dueDate)}</span>` : ''}
         <span class="list-actions">
           <button type="button" class="icon-btn" data-action="itemReminder" data-eid="${e.id}" title="In Erinnerungen übernehmen" aria-label="In Erinnerungen übernehmen">⏰</button>
