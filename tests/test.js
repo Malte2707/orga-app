@@ -2,7 +2,8 @@
 import { shortenName, parseNameList, parseCsv } from '../js/names.js';
 import { mergeData, findDuplicateStudents, changedSince, stripRetired, hasRetired, COLLECTIONS } from '../js/sync/merge.js';
 import { divisListId, divisEntryId, divisDeadline, divisPlan, coursesForDeadline, deadlineComplete } from '../js/divis.js';
-import { newKdf, deriveKey, seal, open } from '../js/crypto.js';
+import { newKdf, deriveKey, deriveRawKey, keyFromRaw, wipeBytes, seal, open } from '../js/crypto.js';
+import { wrapRawKey, unwrapRawKey } from '../js/biometric.js';
 import { esc, html } from '../js/util.js';
 import { daysBetween, endOfWeek, parseLeadDays, schoolYearOf, isRelevant, alarmTrigger, buildIcs } from '../js/deadlines.js';
 import { parseIcs, parseIcsDate, expandEvents, occurrenceDates, pruneEvents, normalizeCalendarUrl, rruleSupported } from '../js/ical.js';
@@ -251,6 +252,26 @@ let weak = 'kein Fehler';
 try { await deriveKey('x', { ...kdf, iterations: 1000 }); } catch { weak = 'abgelehnt'; }
 eq('Krypto: zu wenige Iterationen abgelehnt', weak, 'abgelehnt');
 results.push(`ℹ PBKDF2 (${kdf.iterations} Iterationen) dauerte ${ms} ms`);
+
+// Touch ID / Face ID: Datenschlüssel mit PRF-Geheimnis verschlüsselt (ohne echten Passkey getestet)
+const raw = await deriveRawKey('richtiges-Passwort', kdf);
+eq('Bio: Rohschlüssel 32 Byte', raw.length, 32);
+eq('Bio: Rohschlüssel öffnet den Tresor wie das Passwort', await open(await keyFromRaw(raw), env), { hallo: 'Welt', n: 1 });
+const prf = crypto.getRandomValues(new Uint8Array(32));
+const prfSalt = crypto.getRandomValues(new Uint8Array(32));
+const wrappedRec = { ...(await wrapRawKey(prf, prfSalt, raw, kdf.salt)), kdfSalt: kdf.salt };
+eq('Bio: Hülle enthält den Schlüssel nicht im Klartext', wrappedRec.wrapped.includes(btoa(String.fromCharCode(...raw)).slice(0, 20)), false);
+const back = await unwrapRawKey(prf, prfSalt, wrappedRec);
+eq('Bio: Entpacken liefert denselben Schlüssel', [...back], [...raw]);
+eq('Bio: entpackter Schlüssel öffnet den Tresor', await open(await keyFromRaw(back), env), { hallo: 'Welt', n: 1 });
+let bioWrong = 'kein Fehler';
+try { await unwrapRawKey(crypto.getRandomValues(new Uint8Array(32)), prfSalt, wrappedRec); } catch { bioWrong = 'abgelehnt'; }
+eq('Bio: anderes Passkey-Geheimnis abgelehnt', bioWrong, 'abgelehnt');
+let bioSalt = 'kein Fehler';
+try { await unwrapRawKey(prf, prfSalt, { ...wrappedRec, kdfSalt: newKdf().salt }); } catch { bioSalt = 'abgelehnt'; }
+eq('Bio: nach Passwortwechsel (anderes Salz) abgelehnt', bioSalt, 'abgelehnt');
+wipeBytes(raw);
+eq('Bio: Rohschlüssel nach Gebrauch gelöscht', raw.every((b) => b === 0), true);
 
 const failed = results.filter((r) => r.startsWith('✘')).length;
 document.getElementById('out').textContent = `${failed ? `${failed} FEHLGESCHLAGEN` : 'ALLE TESTS BESTANDEN'}\n\n${results.join('\n')}`;

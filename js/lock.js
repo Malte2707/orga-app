@@ -2,12 +2,13 @@
 import { store } from './store.js';
 import { html, $, readFileText } from './util.js';
 import { FORMAT } from './crypto.js';
+import { bioUsable, bioRecord, bioUnlockRaw } from './biometric.js';
 
 const MIN_PW = 8;
 let lastActivity = Date.now();
 let timer = null;
 
-function renderLock(root, { firstRun, onUnlocked }) {
+function renderLock(root, { firstRun, onUnlocked, bio = null }) {
   root.hidden = false;
   root.innerHTML = String(html`
     <div class="lock-card">
@@ -21,13 +22,14 @@ function renderLock(root, { firstRun, onUnlocked }) {
         <label class="field">
           <span>App-Passwort</span>
           <input type="password" name="pw" required minlength="${firstRun ? MIN_PW : 1}"
-            autocomplete="${firstRun ? 'new-password' : 'current-password'}" autofocus>
+            autocomplete="${firstRun ? 'new-password' : 'current-password'}" ${bio ? '' : 'autofocus'}>
         </label>
         ${firstRun ? html`<label class="field"><span>Passwort wiederholen</span>
           <input type="password" name="pw2" required autocomplete="new-password"></label>` : ''}
         <p class="form-error" id="lock-error" hidden></p>
         <button class="btn primary block" type="submit">${firstRun ? 'Passwort festlegen' : 'Entsperren'}</button>
       </form>
+      ${bio ? html`<button type="button" class="btn block bio-btn" id="lock-bio">Mit Touch ID / Face ID entsperren</button>` : ''}
       ${firstRun ? html`<div class="lock-alt">
         <p class="small muted">Schon auf einem anderen Gerät eingerichtet?</p>
         <label class="btn block file-btn">Mit vorhandener Wolke-Datei einrichten
@@ -42,6 +44,25 @@ function renderLock(root, { firstRun, onUnlocked }) {
   const err = $('#lock-error', root);
   const btn = form.querySelector('button[type=submit]');
   const showErr = (m) => { err.textContent = m; err.hidden = false; };
+  const done = () => {
+    root.hidden = true;
+    root.innerHTML = '';
+    lastActivity = Date.now();
+    onUnlocked();
+  };
+
+  const bioBtn = $('#lock-bio', root);
+  bioBtn?.addEventListener('click', async () => {
+    err.hidden = true;
+    bioBtn.disabled = true;
+    try {
+      await store.unlockWithRawKey(await bioUnlockRaw(bio));
+      done();
+    } catch (ex) {
+      bioBtn.disabled = false;
+      if (ex.code !== 'CANCELLED') showErr(ex.message || 'Entsperren fehlgeschlagen. Bitte das Passwort verwenden.');
+    }
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -56,10 +77,7 @@ function renderLock(root, { firstRun, onUnlocked }) {
     btn.textContent = firstRun ? 'Wird eingerichtet …' : 'Entschlüssele …';
     try {
       if (firstRun) await store.setup(pw); else await store.unlock(pw);
-      root.hidden = true;
-      root.innerHTML = '';
-      lastActivity = Date.now();
-      onUnlocked();
+      done();
     } catch (ex) {
       btn.disabled = false;
       btn.textContent = firstRun ? 'Passwort festlegen' : 'Entsperren';
@@ -128,7 +146,9 @@ function renderSetupFromFile(root, env, fileName, onUnlocked) {
 
 export async function showLock(root, onUnlocked) {
   const firstRun = !(await store.hasVault());
-  renderLock(root, { firstRun, onUnlocked });
+  let bio = null; // vorab geladen, damit die Abfrage direkt aus dem Klick startet (Safari)
+  if (!firstRun) { try { if (await bioUsable(await store.vaultKdfSalt())) bio = await bioRecord(); } catch { bio = null; } }
+  renderLock(root, { firstRun, onUnlocked, bio });
 }
 
 export function lockNow(root, onUnlocked) {

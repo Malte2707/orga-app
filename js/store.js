@@ -2,11 +2,12 @@
 // Auf dem Gerät (IndexedDB) liegt ausschließlich ein AES-GCM-verschlüsselter Umschlag.
 
 import { kv } from './db.js';
-import { deriveKey, newKdf, seal, open } from './crypto.js';
+import { deriveKey, deriveRawKey, keyFromRaw, newKdf, seal, open, wipeBytes } from './crypto.js';
 import { emptyData, mergeData, changedSince, COLLECTIONS, stripRetired, hasRetired } from './sync/merge.js';
 import { uuid } from './util.js';
 
 const VAULT_KEY = 'vault';
+const BIO_KEY = 'bio'; // Touch ID / Face ID (siehe biometric.js) – gebunden an das Salz der Schlüsselableitung
 const DEFAULT_SETTINGS = {
   lockMinutes: 10,
   deviceName: '',
@@ -61,13 +62,23 @@ export const store = {
     key = await deriveKey(password, kdf);
     state = freshState();
     await persistNow();
+    await kv.del(BIO_KEY); // Reste eines früheren Tresors
     navigator.storage?.persist?.().catch(() => {});
     emit();
   },
 
   async unlock(password) {
     const env = await kv.get(VAULT_KEY);
-    const k = await deriveKey(password, env.kdf);
+    await this._openVault(await deriveKey(password, env.kdf), env);
+  },
+
+  /** Entsperren mit dem per Touch ID / Face ID entschlüsselten Datenschlüssel (rohe 32 Byte, werden gelöscht). */
+  async unlockWithRawKey(raw) {
+    const env = await kv.get(VAULT_KEY);
+    try { await this._openVault(await keyFromRaw(raw), env); } finally { wipeBytes(raw); }
+  },
+
+  async _openVault(k, env) {
     const s = await open(k, env); // wirft bei falschem Passwort
     const migrate = hasRetired(s.data);
     key = k;
@@ -76,6 +87,19 @@ export const store = {
     if (migrate) await persistNow(); // alte Notendaten sofort auch aus dem verschlüsselten Speicher entfernen
     navigator.storage?.persist?.().catch(() => {});
     emit();
+  },
+
+  /** Salz der Schlüsselableitung des gespeicherten Tresors (auch im gesperrten Zustand). */
+  async vaultKdfSalt() { return (await kv.get(VAULT_KEY))?.kdf?.salt ?? null; },
+
+  /** Prüft das Passwort (App muss entsperrt sein) und liefert den Datenschlüssel als rohe 32 Byte – nur zum Einrichten von Touch ID / Face ID. */
+  async rawKeyForPassword(password) {
+    if (!key) throw new Error('App ist gesperrt.');
+    const raw = await deriveRawKey(password, kdf);
+    try {
+      await open(await keyFromRaw(raw), await kv.get(VAULT_KEY)); // wirft bei falschem Passwort
+    } catch (e) { wipeBytes(raw); throw e; }
+    return { raw, kdfSalt: kdf.salt };
   },
 
   /** Speichert ausstehende Änderungen und vergisst Schlüssel und Klartext. */
@@ -98,11 +122,13 @@ export const store = {
     kdf = newKdf();
     key = await deriveKey(newPw, kdf);
     await persistNow();
+    await kv.del(BIO_KEY); // passt nicht mehr zum neuen Schlüssel
   },
 
   async wipe() {
     clearTimeout(saveTimer);
     await kv.del(VAULT_KEY);
+    await kv.del(BIO_KEY);
     key = null; kdf = null; state = null;
     emit();
   },
@@ -189,7 +215,7 @@ export const store = {
       result = mergeData(state.data, incoming.data, { since });
       state.data = result.data;
     }
-    if (adoptKey && foreignKey) { key = foreignKey; kdf = env.kdf; }
+    if (adoptKey && foreignKey) { key = foreignKey; kdf = env.kdf; await kv.del(BIO_KEY); }
     await persistNow();
     emit();
     return { ...result, meta, keyAdopted: !!(adoptKey && foreignKey), keyDiffered: !!foreignKey };
@@ -199,6 +225,7 @@ export const store = {
   async setupFromEnvelope(env, password) {
     const k = await deriveKey(password, env.kdf);
     const incoming = normalize(await open(k, env)); // wirft bei falschem Passwort
+    await kv.del(BIO_KEY);
     const settings = { ...DEFAULT_SETTINGS };
     for (const [name, v] of Object.entries(incoming.settings)) if (!DEVICE_SETTINGS.includes(name) && name in DEFAULT_SETTINGS) settings[name] = v;
     key = k;

@@ -11,6 +11,8 @@ mit Übergabe an die Erinnerungen-App (Stufe 2), Fristen, Startseite „Heute“
 - Reines HTML/CSS/JavaScript (ES-Module), **kein Build-Schritt, keine Abhängigkeiten, keine CDNs**.
 - Verschlüsselung: AES-GCM 256 (WebCrypto), Schlüssel per PBKDF2-SHA-256 mit 600.000 Iterationen
   aus dem App-Passwort. In IndexedDB liegt nur der verschlüsselte Umschlag.
+- Optional Touch ID / Face ID: Ein Passkey (WebAuthn mit PRF-Erweiterung) liefert nach Fingerabdruck/Face ID ein Geheimnis;
+  daraus wird per HKDF ein Schlüssel abgeleitet, der den Datenschlüssel umhüllt. Das Passwort wird nie gespeichert.
 - Offline über Service Worker (`sw.js`). **Bei jeder Code-Änderung `VERSION` in `sw.js` erhöhen**, sonst
   bekommen installierte Geräte das Update nicht.
 - Content-Security-Policy erlaubt nur eigene Skripte/Styles.
@@ -21,6 +23,7 @@ css/app.css
 js/app.js          Router, Ereignisse, Service-Worker-Registrierung
 js/crypto.js       PBKDF2 + AES-GCM
 js/store.js        Datenhaltung (verschlüsselt), Export/Import
+js/biometric.js    Entsperren mit Touch ID / Face ID (Passkey mit WebAuthn-PRF, umhüllt den Datenschlüssel)
 js/divis.js        DiViS-Checkliste je Kurs (Q1–Q4), Kopplung an die Fristen
 js/names.js        Kurslisten-Import (datensparsam)
 js/checklists.js   Checklisten-Logik, Standardvorlagen, Kurzbefehl-Übergabe

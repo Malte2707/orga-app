@@ -4,6 +4,19 @@ import { html, toast, fmtDate } from '../util.js';
 import { formDialog, confirmDialog } from '../ui.js';
 import { FileProvider } from '../sync/provider.js';
 import { fmtWhen } from './sync.js';
+import { bioAvailable, bioRecord, bioUsable, bioCreate, bioFinish, evaluatePrf, bioDisable } from '../biometric.js';
+import { wipeBytes } from '../crypto.js';
+
+// Laufendes Einrichten von Touch ID / Face ID (nur im Arbeitsspeicher, höchstens 2 Minuten)
+let pending = null; // { rawKey, kdfSalt, credId?, prfSalt?, label?, timer }
+function clearPending() {
+  if (!pending) return;
+  clearTimeout(pending.timer);
+  wipeBytes(pending.rawKey);
+  pending = null;
+}
+store.subscribe(() => { if (!store.unlocked) clearPending(); });
+const rerender = () => dispatchEvent(new Event('orga:rerender'));
 
 const LOCK_OPTIONS = [1, 2, 5, 10, 15, 30, 60];
 
@@ -29,6 +42,48 @@ export function divisButton(cls = 'btn small') {
   return url ? html`<a class="${cls}" href="${url}" target="_blank" rel="noopener noreferrer" title="DiViS im Browser öffnen">DiViS öffnen ↗</a>` : '';
 }
 
+async function finishBio(out) {
+  const p = pending;
+  pending = null;
+  clearTimeout(p.timer);
+  await bioFinish({ rawKey: p.rawKey, kdfSalt: p.kdfSalt, credId: p.credId, prfSalt: p.prfSalt, out, label: p.label });
+  toast('Touch ID / Face ID eingerichtet. Beim nächsten Entsperren den neuen Knopf verwenden.');
+}
+
+function deviceLabel() {
+  const ua = navigator.userAgent;
+  if (/iPhone/.test(ua)) return 'iPhone';
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'iPad';
+  return /Macintosh/.test(ua) ? 'Mac' : '';
+}
+
+/** Abschnitt Touch ID / Face ID (Zustand wird asynchron ermittelt). */
+async function renderBioBox(box) {
+  if (!box) return;
+  const [avail, rec, usable] = await Promise.all([bioAvailable(), bioRecord(), store.vaultKdfSalt().then(bioUsable)]);
+  let body;
+  if (pending && !pending.credId) {
+    body = html`<p class="small">Passwort bestätigt. Jetzt Fingerabdruck bzw. Face ID bestätigen – das Gerät legt dabei den Passkey „Orga-App“ an.</p>
+      <div class="head-actions"><button type="button" class="btn primary" data-action="bioCreate">Touch ID / Face ID bestätigen</button>
+        <button type="button" class="btn ghost" data-action="bioCancel">Abbrechen</button></div>`;
+  } else if (pending) {
+    body = html`<p class="small">Passkey angelegt. Bitte noch einmal bestätigen, um das Entsperren freizuschalten.</p>
+      <div class="head-actions"><button type="button" class="btn primary" data-action="bioPrf">Noch einmal bestätigen</button>
+        <button type="button" class="btn ghost" data-action="bioCancel">Abbrechen</button></div>`;
+  } else if (usable) {
+    body = html`<p class="small ok">Eingerichtet (${rec.label}). Auf dem Sperrbildschirm „Mit Touch ID / Face ID entsperren“ wählen.</p>
+      <div><button type="button" class="btn" data-action="bioOff">Ausschalten</button></div>`;
+  } else if (!avail) {
+    body = html`<p class="small muted">Auf diesem Gerät bzw. in diesem Browser nicht verfügbar. Nötig: Touch ID oder Face ID,
+      macOS 15 bzw. iOS/iPadOS 18 oder neuer, und die App über https geöffnet (am besten installiert).</p>`;
+  } else {
+    body = html`${rec ? html`<p class="small warn">Die Einrichtung passt nicht mehr zum aktuellen Schlüssel – bitte neu einrichten.</p>` : ''}
+      <p class="small">Statt des Passworts per Fingerabdruck bzw. Face ID entsperren – einmal je Gerät einrichten.</p>
+      <div><button type="button" class="btn primary" data-action="bioEnable">Einrichten …</button></div>`;
+  }
+  box.innerHTML = String(html`<h3>Touch ID / Face ID</h3>${body}`);
+}
+
 export function settingsView(_params, { onWiped } = {}) {
   const st = store.settings;
   const counts = store.counts();
@@ -50,6 +105,7 @@ export function settingsView(_params, { onWiped } = {}) {
               <label class="field"><span>Neues Passwort wiederholen</span><input type="password" name="pw2" required autocomplete="new-password"></label>
               <button class="btn" type="submit">Passwort ändern</button>
             </form>
+            <div class="stack" id="bio-box"><h3>Touch ID / Face ID</h3><p class="small muted">Prüfe …</p></div>
           </section>
           <section class="card stack">
             <h2>Dienstmail</h2>
@@ -104,6 +160,7 @@ export function settingsView(_params, { onWiped } = {}) {
         </div>
       </div>`,
     async mount(root) {
+      renderBioBox(root.querySelector('#bio-box'));
       const el = root.querySelector('#persist-info');
       try {
         const persisted = await navigator.storage?.persisted?.();
@@ -128,14 +185,62 @@ export function settingsView(_params, { onWiped } = {}) {
         store.setSetting('divisUrl', url);
         toast(url ? 'DiViS-Schnellzugriff gespeichert.' : 'DiViS-Schnellzugriff entfernt.');
       },
+      async bioEnable() {
+        const fd = await formDialog({
+          title: 'Touch ID / Face ID einrichten',
+          submitLabel: 'Weiter',
+          body: html`<p class="small">Zur Bestätigung dein App-Passwort. Danach bestätigst du mit Fingerabdruck bzw. Face ID;
+              das Gerät legt dabei einen Passkey „Orga-App“ an.</p>
+            <label class="field"><span>App-Passwort</span><input type="password" name="pw" required autocomplete="current-password"></label>
+            <p class="small muted">Das Passwort wird nicht gespeichert. Es bleibt nötig, falls Touch ID / Face ID nicht klappt, für neue Geräte und Sicherungen.</p>`,
+        });
+        if (!fd) return;
+        try {
+          const { raw, kdfSalt } = await store.rawKeyForPassword(fd.get('pw'));
+          clearPending();
+          pending = { rawKey: raw, kdfSalt, timer: setTimeout(() => { clearPending(); rerender(); }, 120_000) };
+        } catch (e) { toast(e.message || 'Falsches Passwort.', 'warn'); }
+        rerender();
+      },
+      async bioCreate() {
+        if (!pending) return rerender();
+        try {
+          // Direkt aus dem Klick: vor dem Passkey-Dialog kein await (Safari)
+          const c = await bioCreate(store.settings.deviceName || deviceLabel());
+          Object.assign(pending, { credId: c.credId, prfSalt: c.prfSalt, label: c.label });
+          if (c.out) await finishBio(c.out);
+        } catch (e) {
+          if (e.code !== 'CANCELLED') { clearPending(); toast(e.message, 'warn'); }
+        }
+        rerender();
+      },
+      async bioPrf() {
+        if (!pending?.credId) return rerender();
+        try {
+          await finishBio(await evaluatePrf(pending.credId, pending.prfSalt));
+        } catch (e) {
+          if (e.code !== 'CANCELLED') { clearPending(); toast(e.message, 'warn'); }
+        }
+        rerender();
+      },
+      bioCancel() { clearPending(); rerender(); },
+      async bioOff() {
+        const rec = await bioRecord();
+        if (!(await confirmDialog(html`Entsperren mit Touch ID / Face ID ausschalten? Den Passkey „${rec?.label ?? 'Orga-App'}“ kannst du danach in der Passwörter-App löschen.`, { okLabel: 'Ausschalten' }))) return;
+        await bioDisable();
+        toast('Touch ID / Face ID ausgeschaltet.');
+        dispatchEvent(new Event('orga:rerender'));
+      },
       lockMinutes(el) { store.setSetting('lockMinutes', Number(el.value)); toast('Gespeichert.'); },
       async changePw(form) {
         const fd = new FormData(form);
         if (fd.get('pw') !== fd.get('pw2')) return toast('Die neuen Passwörter stimmen nicht überein.', 'warn');
         try {
+          const hadBio = !!(await bioRecord());
           await store.changePassword(fd.get('old'), fd.get('pw'));
           form.reset();
-          toast('Passwort geändert. Bitte eine neue Sicherung exportieren.');
+          toast(`Passwort geändert. Bitte eine neue Sicherung exportieren.${hadBio ? ' Touch ID / Face ID bitte neu einrichten.' : ''}`);
+          dispatchEvent(new Event('orga:rerender'));
         } catch (e) { toast(e.message, 'warn'); }
       },
       async export() {

@@ -26,8 +26,12 @@ export function newKdf(iterations = ITERATIONS) {
   return { alg: 'PBKDF2-SHA256', iterations, salt: toB64(crypto.getRandomValues(new Uint8Array(16))) };
 }
 
+function checkKdf(kdf) {
+  if (kdf?.alg !== 'PBKDF2-SHA256' || !(kdf.iterations >= 300_000)) throw new Error('Unsichere oder unbekannte Schlüsselableitung');
+}
+
 export async function deriveKey(password, kdf) {
-  if (kdf.alg !== 'PBKDF2-SHA256' || kdf.iterations < 300_000) throw new Error('Unsichere oder unbekannte Schlüsselableitung');
+  checkKdf(kdf);
   const base = await crypto.subtle.importKey('raw', enc.encode(password.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
     { name: 'PBKDF2', hash: 'SHA-256', salt: fromB64(kdf.salt), iterations: kdf.iterations },
@@ -37,6 +41,25 @@ export async function deriveKey(password, kdf) {
     ['encrypt', 'decrypt'],
   );
 }
+
+/**
+ * Dieselbe Ableitung wie deriveKey, aber als rohe 32 Byte – nur für das Einrichten von Touch ID / Face ID,
+ * wo der Schlüssel mit dem Passkey-Geheimnis verschlüsselt abgelegt wird. Danach sofort mit wipeBytes löschen.
+ */
+export async function deriveRawKey(password, kdf) {
+  checkKdf(kdf);
+  const base = await crypto.subtle.importKey('raw', enc.encode(password.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: fromB64(kdf.salt), iterations: kdf.iterations }, base, 256,
+  ));
+}
+
+/** Rohe 32 Byte → nicht exportierbarer AES-GCM-Schlüssel (gleich dem aus deriveKey). */
+export function keyFromRaw(raw) {
+  return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+
+export function wipeBytes(bytes) { if (bytes instanceof Uint8Array) bytes.fill(0); }
 
 const AAD = enc.encode(`${FORMAT}/v1`);
 

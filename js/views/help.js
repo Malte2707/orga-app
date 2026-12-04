@@ -132,6 +132,20 @@ export function helpView() {
               <li>Die App ruft von sich aus keine fremden Server auf – nur, wenn du eine Kalender-Adresse lädst (ohne Anmeldedaten).</li>
               <li>Nach der eingestellten Zeit ohne Bedienung sperrt sich die App; das Schloss-Symbol sperrt sofort.</li></ul>
           </section>
+          <section class="card prose" id="touchid">
+            <h2>Entsperren mit Touch ID / Face ID</h2>
+            <ol><li><a href="#/einstellungen">Einstellungen</a> → Sicherheit → <strong>Touch ID / Face ID → Einrichten</strong>.</li>
+              <li>App-Passwort zur Bestätigung eingeben, dann mit Fingerabdruck bzw. Face ID bestätigen (ggf. zweimal).
+                Das Gerät legt dabei einen Passkey „Orga-App“ an (zu sehen in der Passwörter-App).</li>
+              <li>Ab jetzt auf dem Sperrbildschirm <strong>„Mit Touch ID / Face ID entsperren“</strong> wählen.</li></ol>
+            <ul><li>Einmal <strong>je Gerät</strong> einrichten (Mac, iPad, iPhone), jeweils in der installierten App.</li>
+              <li>Nötig: macOS 15 bzw. iOS/iPadOS 18 oder neuer. Auf dem Dienst-iPad kann das MDM Passkeys sperren – dann bleibt es beim Passwort.</li>
+              <li>Das Passwort wird dabei nicht gespeichert. Gespeichert wird nur der Datenschlüssel, verschlüsselt mit einem Geheimnis,
+                das der Passkey erst nach Fingerabdruck/Face ID herausgibt.</li>
+              <li>Das <strong>Passwort bleibt nötig</strong>: als Rückfallweg, für neue Geräte, Sicherungen und den Abgleich. Nicht vergessen!</li>
+              <li>Nach einem Passwortwechsel muss Touch ID / Face ID neu eingerichtet werden. Ausschalten: Einstellungen → Ausschalten,
+                danach den Passkey „Orga-App“ in der Passwörter-App löschen.</li></ul>
+          </section>
           <section class="card prose">
             <h2>Kursliste importieren</h2>
             <p>Entweder Namen einfügen (eine Person pro Zeile) oder eine CSV-Datei mit den Spalten
