@@ -45,8 +45,8 @@ export function helpView() {
           <section class="card prose">
             <h2>Fristen &amp; Kalender</h2>
             <ul><li><strong>Schuljahr anlegen</strong>: Vorlage (oder die Fristen des Vorjahrs) wählen, nur die neuen Daten eintragen.</li>
-              <li>Fristen der Art <strong>Noteneintragung</strong> mit Quartal lösen auf der Startseite den Hinweis
-                „Endnoten fehlen“ aus, sobald sie näher rücken.</li>
+              <li>Fristen der Art <strong>Noteneintragung (DiViS)</strong> mit Quartal setzen die Fälligkeit in der DiViS-Checkliste
+                der Kurse und lösen auf der Startseite den Hinweis „Noten in DiViS eintragen“ aus, sobald sie näher rücken.</li>
               <li><strong>Kalender-Export</strong>: erzeugt eine <code>.ics</code>-Datei mit Erinnerungen (z. B. 7 und 2 Tage vorher, jeweils 8:00 Uhr).
                 <br>Mac: Datei doppelklicken → in einen eigenen Kalender „Orga-Fristen“ importieren.
                 <br>iPhone/iPad: Datei öffnen → „Alle hinzufügen“.</li>
@@ -96,13 +96,15 @@ export function helpView() {
               <li><strong>Vorlagen</strong> (z. B. „Klassenfahrt“) legen mit einem Klick mehrere Listen für einen Kurs an.
                 Jede Liste lässt sich auch „Als Vorlage speichern“.</li></ul>
           </section>
-          <section class="card prose">
-            <h2>Noten</h2>
-            <ul><li><strong>Quartal</strong> oben im Kurs wählen (Q1–Q4). Neue Noten werden diesem Quartal zugeordnet.</li>
-              <li><strong>Noten eintragen</strong>: eine Kategorie und ein Datum wählen, dann für alle auf einmal.</li>
-              <li><strong>Vorschlag</strong> = gewichteter Durchschnitt der Kategorie-Durchschnitte. Kategorien ohne Noten zählen nicht mit;
-                die übrigen Gewichte werden auf 100 % hochgerechnet. Noten: 1+ = 0,7 · 1− = 1,3.</li>
-              <li>Die <strong>Endnote</strong> legst du selbst fest. Zeilen ohne Endnote sind markiert.</li></ul>
+          <section class="card prose" id="divis">
+            <h2>Noten &amp; DiViS</h2>
+            <ul><li>Die App speichert <strong>keine Noten</strong>. Noten trägst du direkt in <strong>DiViS</strong> ein.</li>
+              <li>Jeder Kurs hat automatisch die Checkliste <strong>„Noten in DiViS eingetragen (Q1–Q4)“</strong> – zu sehen in der
+                Kursübersicht und unter Checklisten. Nach dem Eintragen in DiViS das Quartal abhaken.</li>
+              <li>Die Fälligkeit kommt aus den Fristen <strong>Noteneintragung (DiViS)</strong> (mit Quartal; mit Kurs nur für diesen,
+                ohne Kurs für alle Kurse des Schuljahres). Haben alle betroffenen Kurse abgehakt, gilt die Frist als erledigt.</li>
+              <li><strong>DiViS öffnen</strong>: unter Einstellungen → DiViS die Adresse eintragen. Der Knopf erscheint dann in der
+                Kursübersicht und beim Hinweis auf der Startseite. Die App öffnet nur die Seite.</li></ul>
           </section>
         </div>
         <div class="stack">
@@ -112,7 +114,7 @@ export function helpView() {
                 die neuere Änderung gewinnt.</li>
               <li><strong>Sichern:</strong> den zusammengeführten Stand zurück in die Wolke legen (Datei ersetzen).</li></ol>
             <ul><li>Wurde derselbe Eintrag auf zwei Geräten geändert, zeigt die App das als <strong>Konflikt</strong> an
-                (z. B. „Note für Anna M.: hier 2, anderes Gerät 3“) – zum Prüfen, gelöst ist er schon.</li>
+                (z. B. „Fehlzeit von Anna M. am 12.03.“) – zum Prüfen, gelöst ist er schon.</li>
               <li>Gelöschtes bleibt gelöscht, auch auf den anderen Geräten.</li>
               <li>Am einfachsten überall dasselbe App-Passwort verwenden. Beim ersten Abgleich mit einem anders eingerichteten Gerät
                 bietet die App an, den Schlüssel anzugleichen.</li>
@@ -121,7 +123,7 @@ export function helpView() {
           </section>
           <section class="card prose">
             <h2>Datenschutz</h2>
-            <ul><li>Gespeichert werden nur Vornamen (ggf. mit Initial des Nachnamens) und Kurse.</li>
+            <ul><li>Gespeichert werden nur Vornamen (ggf. mit Initial des Nachnamens) und Kurse – <strong>keine Noten</strong> (die stehen nur in DiViS).</li>
               <li>Alle Daten liegen <strong>nur auf deinen Geräten</strong>, verschlüsselt mit AES-256.
                 Der Schlüssel wird mit PBKDF2 (600.000 Durchläufe) aus deinem App-Passwort berechnet.</li>
               <li>Das Passwort wird nie gespeichert. <strong>Vergessenes Passwort = Daten verloren.</strong>

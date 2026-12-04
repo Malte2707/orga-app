@@ -120,7 +120,6 @@ main { padding: 1.25rem max(1rem, env(safe-area-inset-right)) 2rem max(1rem, env
 .badge { display: inline-block; font-size: .75rem; font-weight: 600; padding: .1rem .5rem; border-radius: 99px; background: var(--surface-2); color: var(--muted); vertical-align: middle; }
 .badge.subj { background: var(--accent-soft); color: var(--accent); }
 .warn-badge { background: var(--warn-soft); color: var(--warn); }
-.pill { display: inline-block; min-width: 2em; text-align: center; font-weight: 700; padding: 0 .35rem; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
 
 .course-card { display: block; color: inherit; text-decoration: none; transition: transform .1s, border-color .1s; }
 .course-card:hover { border-color: var(--accent); }
@@ -147,10 +146,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .form-error { color: var(--danger); font-weight: 600; }
 fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: .75rem; margin: 0; }
 legend { font-weight: 600; padding: 0 .3rem; }
-.cat-row { display: flex; gap: .5rem; align-items: center; margin-bottom: .5rem; }
-.cat-row > input[name=catName] { flex: 1; }
-.cat-row .weight { display: flex; align-items: center; gap: .25rem; white-space: nowrap; }
-.cat-row .weight input { width: 5rem; text-align: right; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
@@ -185,27 +180,12 @@ th, td { padding: .5rem .7rem; text-align: left; border-bottom: 1px solid var(--
 thead th { font-size: .8rem; color: var(--muted); font-weight: 600; background: var(--surface-2); white-space: nowrap; }
 tbody tr:last-child > * { border-bottom: 0; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.count { color: var(--muted); font-size: .75rem; margin-left: .25rem; }
-.grade-table th[scope=row] { position: sticky; left: 0; background: var(--surface); white-space: nowrap; z-index: 1; }
-.grade-table th[scope=row] a { color: var(--text); text-decoration: none; font-weight: 600; }
-.grade-table tr.missing > th[scope=row] { box-shadow: inset 4px 0 0 var(--warn); }
-.grade-table tr.missing > td.final { background: var(--warn-soft); }
-.final { white-space: nowrap; }
-.final .linkish { margin-left: .4rem; }
-.final-select { width: auto; min-width: 4.5rem; min-height: 38px; padding: .3rem .5rem; }
-.term-table tr.current th { color: var(--accent); }
-
-.entry-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .25rem 1.5rem; }
-.entry-list li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .3rem 0; border-bottom: 1px solid var(--border); }
-.entry-list select { width: 6rem; flex: none; }
 
 .list { list-style: none; margin: 0; padding: 0; }
 .list li { display: flex; align-items: center; gap: .5rem; padding: .45rem 0; border-bottom: 1px solid var(--border); }
 .list li:last-child { border-bottom: 0; }
 .list li > a { flex: 1; color: var(--text); text-decoration: none; font-weight: 600; }
 .list-actions { display: flex; gap: .25rem; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
-.grade-val { display: inline-block; min-width: 2.4rem; text-align: center; font-weight: 700; background: var(--surface-2); border-radius: 8px; padding: .15rem .3rem; }
-.cat-block + .cat-block { margin-top: .5rem; }
 .note-text { margin: .1rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .archived { margin-top: 1rem; }
 .archived summary { cursor: pointer; color: var(--muted); font-weight: 600; }
@@ -294,6 +274,8 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 99px; }
 .add-item input[name=text] { flex: 1 1 14rem; }
 .add-item input[type=date] { flex: 0 1 11rem; }
 .todo-list li.done .item-text { text-decoration: line-through; color: var(--muted); }
+.divis-card li.done label { color: var(--muted); }
+.divis-card .section-head { align-items: center; }
 .todo-list li > input[type=checkbox] { width: 1.4rem; height: 1.4rem; }
 .more-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 .danger-text { color: var(--danger); }

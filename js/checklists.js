@@ -125,7 +125,7 @@ export const BUILTIN_TEMPLATES = [
     lists: [
       {
         title: 'Klausur vorbereiten', type: 'todo',
-        items: ['Aufgaben und Material erstellen', 'Erwartungshorizont / Bewertungsraster', 'Nachschreibtermin klären', 'Kopien anfertigen', 'Korrektur abschließen', 'Noten eintragen', 'Klausur zurückgeben und besprechen'],
+        items: ['Aufgaben und Material erstellen', 'Erwartungshorizont / Bewertungsraster', 'Nachschreibtermin klären', 'Kopien anfertigen', 'Korrektur abschließen', 'Noten in DiViS eintragen', 'Klausur zurückgeben und besprechen'],
       },
       { title: 'Klausur unterschrieben zurück', type: 'check' },
     ],
@@ -137,7 +137,7 @@ export const BUILTIN_TEMPLATES = [
     lists: [
       {
         title: 'Schuljahresstart', type: 'todo',
-        items: ['Kursliste aktualisieren', 'Kategorien und Gewichtung festlegen', 'Bewertungskriterien transparent machen', 'Klausurtermine eintragen', 'Elternabend vorbereiten'],
+        items: ['Kursliste aktualisieren', 'Bewertungskriterien transparent machen', 'Klausurtermine eintragen', 'Elternabend vorbereiten'],
       },
       { title: 'Einverständnis Foto/Medien', type: 'check' },
     ],

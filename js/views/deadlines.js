@@ -35,6 +35,7 @@ export async function editDeadline(dl = null, preset = {}) {
       </div>
       <label class="field"><span>Kurs</span><select name="courseId">${courseOptions(d.courseId)}</select></label>
       <label class="field"><span>Erinnern … Tage vorher (z. B. „7, 2“)</span><input name="lead" value="${(d.leadDays ?? []).join(', ')}" inputmode="numeric"></label>
+      <p class="small muted">Eine Noteneintragung setzt die Fälligkeit in der DiViS-Checkliste – mit Kurs nur für diesen, ohne Kurs für alle Kurse des Schuljahres.</p>
       <p class="small muted">Fristen landen beim Kalender-Export außerhalb der verschlüsselten App: bitte keine Namen von Schüler*innen.</p>`,
     validate: (f) => {
       const hits = findStudentNames(f.get('title'), studentNames());

@@ -13,6 +13,7 @@ import { syncView } from './views/sync.js';
 import { calendarView } from './views/calendar.js';
 import { searchView } from './views/search.js';
 import { timetableView } from './views/timetable.js';
+import { ensureDivis } from './views/divis.js';
 import { listsView, listView, newListView, templatesView, templateEditView } from './views/lists.js';
 
 const main = $('#view');
@@ -31,7 +32,7 @@ const routes = [
   [/^\/fristen\/schuljahr$/, (m, query) => schoolYearView({ query })],
   [/^\/kurs\/neu$/, () => newCourseView()],
   [/^\/kurs\/([\w-]+)$/, (m) => courseView({ id: m[1] })],
-  [/^\/kurs\/([\w-]+)\/(eintragen|schueler|fehlzeiten|listen|bearbeiten)$/, (m, query) => courseView({ id: m[1], tab: m[2], query })],
+  [/^\/kurs\/([\w-]+)\/(schueler|fehlzeiten|listen|bearbeiten)$/, (m, query) => courseView({ id: m[1], tab: m[2], query })],
   [/^\/kurs\/([\w-]+)\/s\/([\w-]+)$/, (m) => studentView({ id: m[1], sid: m[2] })],
   [/^\/einstellungen$/, () => settingsView({}, { onWiped: () => showLock(lockRoot, onUnlocked) })],
   [/^\/hilfe$/, () => helpView()],
@@ -68,6 +69,7 @@ function render() {
     return;
   }
   shell.hidden = false;
+  try { ensureDivis(); } catch (e) { console.error('DiViS-Listen', e); } // schreibt nur bei Abweichungen
   const { view, section } = resolve();
   current = view;
   const wrap = document.createElement('div');

@@ -5,7 +5,7 @@
 import { currentSchoolYear } from './util.js';
 
 export const CATEGORIES = {
-  noten: 'Noteneintragung',
+  noten: 'Noteneintragung (DiViS)',
   konferenz: 'Konferenz',
   klausur: 'Klausur',
   termin: 'Termin',

@@ -5,10 +5,9 @@ import { formDialog, confirmDialog } from '../ui.js';
 import { WolkeProvider, SYNC_FILENAME } from '../sync/provider.js';
 import { findDuplicateStudents } from '../sync/merge.js';
 import { FORMAT } from '../crypto.js';
-import { showGrade } from '../grades.js';
 
 const COL_LABEL = {
-  courses: 'Kurs', students: 'Schüler*in', grades: 'Note', termGrades: 'Endnote', notes: 'Notiz',
+  courses: 'Kurs', students: 'Schüler*in', notes: 'Notiz',
   checklists: 'Checkliste', checklistEntries: 'Listeneintrag', templates: 'Vorlage', deadlines: 'Frist',
   calendars: 'Schulkalender', absences: 'Fehlzeit', lessons: 'Stundenplan-Eintrag', config: 'Einstellung',
 };
@@ -51,19 +50,6 @@ export function describeConflict(c) {
   switch (c.col) {
     case 'courses': what += ` „${rec.name ?? ''}“`; break;
     case 'students': what += ` „${rec.displayName ?? ''}“`; break;
-    case 'grades': {
-      const crs = course(rec.courseId);
-      const cat = crs?.categories?.find((x) => x.id === rec.categoryId)?.name ?? '';
-      what += ` ${cat ? `(${cat}) ` : ''}für ${studentName(rec.studentId)}`;
-      if (!c.local.deleted && !c.remote.deleted) detail = `hier ${showGrade(crs?.gradeScale, c.local.value)}, anderes Gerät ${showGrade(crs?.gradeScale, c.remote.value)}`;
-      break;
-    }
-    case 'termGrades': {
-      const crs = course(rec.courseId);
-      what += ` Q${rec.term} für ${studentName(rec.studentId)}`;
-      if (!c.local.deleted && !c.remote.deleted) detail = `hier ${showGrade(crs?.gradeScale, c.local.final)}, anderes Gerät ${showGrade(crs?.gradeScale, c.remote.final)}`;
-      break;
-    }
     case 'calendars': what += ` „${rec.name ?? ''}“`; break;
     case 'absences': what += ` von ${studentName(rec.studentId)} am ${fmtDate(rec.date)}`; break;
     case 'notes': what += ` für ${studentName(rec.studentId)} vom ${fmtDate(rec.date)}`; break;
@@ -144,7 +130,7 @@ export function syncView() {
         </div>` : html`<p class="ok">Keine Konflikte.</p>`}
         ${dups.length ? html`<div><h3 class="warn">Mögliche Doppelungen</h3>
           <p class="small muted">Gleicher Name im selben Kurs – vermutlich auf zwei Geräten getrennt angelegt. Eine Person archivieren
-            (die Noten bleiben erhalten) oder umbenennen.</p>
+            (Fehlzeiten und Häkchen bleiben erhalten) oder umbenennen.</p>
           <ul class="list">${dups.map((d) => html`<li><a href="#/kurs/${d.courseId}/schueler">${d.displayName}</a>
             <span class="small muted">${store.get('courses', d.courseId)?.name ?? ''}</span></li>`)}</ul></div>` : ''}
         <p class="small">Jetzt <strong>Schritt 2</strong> ausführen, damit die anderen Geräte diesen Stand bekommen.</p>

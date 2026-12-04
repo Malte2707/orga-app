@@ -6,7 +6,32 @@
 // unterschiedlich geändert. Er wird trotzdem automatisch aufgelöst (neuere Änderung gewinnt),
 // aber dem Nutzer angezeigt. Ohne `since` (z. B. Backup-Import) zählt jede inhaltliche Abweichung.
 
-export const COLLECTIONS = ['courses', 'students', 'grades', 'termGrades', 'notes', 'checklists', 'checklistEntries', 'templates', 'deadlines', 'calendars', 'absences', 'lessons', 'config'];
+export const COLLECTIONS = ['courses', 'students', 'notes', 'checklists', 'checklistEntries', 'templates', 'deadlines', 'calendars', 'absences', 'lessons', 'config'];
+
+// Ehemaliges Notenmodul (bis v1.5): Noten kommen direkt in DiViS. Diese Daten werden beim Entsperren,
+// Import und Abgleich verworfen – auch wenn ein Gerät mit alter Version sie noch in die Wolke-Datei schreibt.
+export const RETIRED_COLLECTIONS = ['grades', 'termGrades'];
+export const RETIRED_COURSE_FIELDS = ['categories', 'gradeScale', 'cumulative', 'currentTerm'];
+
+export function hasRetired(data) {
+  if (!data) return false;
+  if (RETIRED_COLLECTIONS.some((c) => c in data)) return true;
+  return Object.values(data.courses ?? {}).some((r) => RETIRED_COURSE_FIELDS.some((f) => f in r));
+}
+
+/** Kopie ohne Notendaten (Sammlungen und Kursfelder); `updatedAt` bleibt unverändert. */
+export function stripRetired(data) {
+  if (!hasRetired(data)) return data;
+  const out = { ...data };
+  for (const c of RETIRED_COLLECTIONS) delete out[c];
+  out.courses = Object.fromEntries(Object.entries(data.courses ?? {}).map(([id, r]) => {
+    if (!RETIRED_COURSE_FIELDS.some((f) => f in r)) return [id, r];
+    const copy = { ...r };
+    for (const f of RETIRED_COURSE_FIELDS) delete copy[f];
+    return [id, copy];
+  }));
+  return out;
+}
 
 export function emptyData() {
   return Object.fromEntries(COLLECTIONS.map((c) => [c, {}]));
@@ -30,6 +55,8 @@ function canon(rec) {
  *            conflicts: {col: string, id: string, local: object, remote: object, winner: 'local'|'remote'}[]}}
  */
 export function mergeData(local, remote, { since } = {}) {
+  local = stripRetired(local);
+  remote = stripRetired(remote);
   const data = emptyData();
   let fromRemote = 0;
   let keptLocal = 0;

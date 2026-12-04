@@ -6,6 +6,7 @@ import {
   TYPES, entryId, parseEuro, fmtEuro, euroInput, progress, paidState, reminderText, shortcutPayload, shortcutUrl,
   findStudentNames, BUILTIN_TEMPLATES,
 } from '../checklists.js';
+import { toggleEntry } from './divis.js';
 
 // ---------------- Daten-Helfer ----------------
 export function studentsForList(list) {
@@ -149,7 +150,7 @@ export function listsView({ query }) {
             <p><a class="btn primary" href="#/liste/neu">Neue Liste</a> <a class="btn ghost" href="#/vorlagen">Vorlagen ansehen</a></p>`}</div>`}
       <p class="small">${showArchived ? html`<a href="#/listen">‹ Zurück zu den aktiven Listen</a>` : archivedCount ? html`<a href="#/listen?archiv">Archiv (${archivedCount})</a>` : ''}</p>`,
     actions: {
-      toggleItem(el) { store.put('checklistEntries', { id: el.dataset.eid, done: el.checked }); },
+      toggleItem(el) { toggleEntry(el.dataset.eid, el.checked); },
     },
   };
 }
@@ -310,7 +311,7 @@ export function listView({ id }) {
         store.put('checklistEntries', { checklistId: id, text, dueDate: fd.get('dueDate') || null, done: false, pos: Date.now() });
         setTimeout(() => $('.add-item input[name=text]')?.focus(), 0);
       },
-      toggleItem(el) { store.put('checklistEntries', { id: el.dataset.eid, done: el.checked }); },
+      toggleItem(el) { toggleEntry(el.dataset.eid, el.checked); },
       async editItem(el) {
         const e = store.get('checklistEntries', el.dataset.eid);
         const fd = await formDialog({ title: 'Aufgabe bearbeiten', body: html`

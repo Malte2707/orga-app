@@ -1,7 +1,7 @@
 # Orga-App (Lehrkraft-Cockpit)
 
-Persönliche Organisations-App als Progressive Web App: Kurse & Noten (Stufe 1), Checklisten & Vorlagen
-mit Übergabe an die Erinnerungen-App (Stufe 2), Fristen, Startseite „Heute“ und Kalender-Export (Stufe 3), Abgleich zwischen Geräten über die Wolke (Stufe 4), Schulkalender-Import, Mail-Schnellzugriff und Suche (Stufe 5), Fehlzeiten und Stundenplan (Stufe 6). Alle Daten bleiben verschlüsselt auf dem Gerät; auf dem Server liegt nur der Programmcode.
+Persönliche Organisations-App als Progressive Web App: Kurse & Kurslisten (Stufe 1), Checklisten & Vorlagen
+mit Übergabe an die Erinnerungen-App (Stufe 2), Fristen, Startseite „Heute“ und Kalender-Export (Stufe 3), Abgleich zwischen Geräten über die Wolke (Stufe 4), Schulkalender-Import, Mail-Schnellzugriff und Suche (Stufe 5), Fehlzeiten und Stundenplan (Stufe 6). Seit v1.6 speichert die App **keine Noten** mehr: Noten kommen direkt in DiViS, jeder Kurs hat dafür die Checkliste „Noten in DiViS eingetragen (Q1–Q4)“, gekoppelt an die Fristen, und es gibt einen Button „DiViS öffnen“. Alle Daten bleiben verschlüsselt auf dem Gerät; auf dem Server liegt nur der Programmcode.
 
 - Konzept: liegt nur lokal im Projektordner (wird nicht veröffentlicht)
 - CORS-Test Schuldock-WebDAV: [docs/CORS-Test.md](docs/CORS-Test.md) → **blockiert**, Plan (c) für Stufe 4: verschlüsselte Datei über den Wolke-Ordner
@@ -21,7 +21,7 @@ css/app.css
 js/app.js          Router, Ereignisse, Service-Worker-Registrierung
 js/crypto.js       PBKDF2 + AES-GCM
 js/store.js        Datenhaltung (verschlüsselt), Export/Import
-js/grades.js       Notensysteme, Vorschlagsberechnung
+js/divis.js        DiViS-Checkliste je Kurs (Q1–Q4), Kopplung an die Fristen
 js/names.js        Kurslisten-Import (datensparsam)
 js/checklists.js   Checklisten-Logik, Standardvorlagen, Kurzbefehl-Übergabe
 js/deadlines.js    Fristen, Schuljahresvorlage, ICS-Export

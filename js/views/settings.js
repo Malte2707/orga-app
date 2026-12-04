@@ -7,7 +7,7 @@ import { fmtWhen } from './sync.js';
 
 const LOCK_OPTIONS = [1, 2, 5, 10, 15, 30, 60];
 
-/** Nur https-Adressen als Mail-Link. */
+/** Nur https-Adressen als Schnellzugriff (Mail, DiViS). */
 export function normalizeMailUrl(input) {
   const s = String(input ?? '').trim();
   if (!s) return '';
@@ -21,6 +21,12 @@ export function normalizeMailUrl(input) {
 export function mailButton() {
   const url = store.settings.mailUrl;
   return url ? html`<a class="btn" href="${url}" target="_blank" rel="noopener noreferrer" title="Dienstmail im Browser öffnen">✉︎ Mail</a>` : '';
+}
+
+/** Schnellzugriff-Button für DiViS (öffnet die Seite in einem neuen Tab/Safari). */
+export function divisButton(cls = 'btn small') {
+  const url = store.settings.divisUrl;
+  return url ? html`<a class="${cls}" href="${url}" target="_blank" rel="noopener noreferrer" title="DiViS im Browser öffnen">DiViS öffnen ↗</a>` : '';
 }
 
 export function settingsView(_params, { onWiped } = {}) {
@@ -55,6 +61,15 @@ export function settingsView(_params, { onWiped } = {}) {
             </form>
           </section>
           <section class="card stack">
+            <h2>DiViS</h2>
+            <p class="small">Schnellzugriff auf DiViS für die Noteneintragung. Die App öffnet nur die Seite – Noten werden hier nicht gespeichert.</p>
+            <form class="stack" data-submit="saveDivis">
+              <label class="field"><span>Adresse von DiViS</span>
+                <input name="divis" type="text" inputmode="url" autocapitalize="off" spellcheck="false" value="${st.divisUrl}" placeholder="https://…" autocomplete="off"></label>
+              <div class="head-actions"><button class="btn" type="submit">Speichern</button>${divisButton('btn')}</div>
+            </form>
+          </section>
+          <section class="card stack">
             <h2>Abgleich zwischen Geräten</h2>
             <p class="small">Zuletzt abgeglichen: <strong>${fmtWhen(Math.max(sync.lastPullAt ?? 0, sync.lastPushAt ?? 0) || null)}</strong>
               ${sync.pending ? html` · <span class="warn">${sync.pending} Änderungen nicht gesichert</span>` : ''}</p>
@@ -76,8 +91,8 @@ export function settingsView(_params, { onWiped } = {}) {
           </section>
           <section class="card stack">
             <h2>Speicher auf diesem Gerät</h2>
-            <p class="small">${counts.courses} Kurse · ${counts.students} Schüler*innen · ${counts.grades} Noten ·
-              ${counts.termGrades} Endnoten · ${counts.notes} Notizen · ${counts.checklists} Listen · ${counts.deadlines} Fristen ·
+            <p class="small">${counts.courses} Kurse · ${counts.students} Schüler*innen ·
+              ${counts.notes} Notizen · ${counts.checklists} Listen · ${counts.deadlines} Fristen ·
               ${counts.calendars} Schulkalender · ${counts.absences} Fehlzeiten · ${counts.lessons} Stundenplan-Einträge</p>
             <p class="small" id="persist-info">Prüfe Speicherschutz …</p>
           </section>
@@ -106,6 +121,12 @@ export function settingsView(_params, { onWiped } = {}) {
         if (url === null) return toast('Bitte eine https-Adresse eingeben.', 'warn');
         store.setSetting('mailUrl', url);
         toast(url ? 'Mail-Schnellzugriff gespeichert.' : 'Mail-Schnellzugriff entfernt.');
+      },
+      saveDivis(form) {
+        const url = normalizeMailUrl(new FormData(form).get('divis'));
+        if (url === null) return toast('Bitte eine https-Adresse eingeben.', 'warn');
+        store.setSetting('divisUrl', url);
+        toast(url ? 'DiViS-Schnellzugriff gespeichert.' : 'DiViS-Schnellzugriff entfernt.');
       },
       lockMinutes(el) { store.setSetting('lockMinutes', Number(el.value)); toast('Gespeichert.'); },
       async changePw(form) {

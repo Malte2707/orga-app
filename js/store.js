@@ -3,7 +3,7 @@
 
 import { kv } from './db.js';
 import { deriveKey, newKdf, seal, open } from './crypto.js';
-import { emptyData, mergeData, changedSince, COLLECTIONS } from './sync/merge.js';
+import { emptyData, mergeData, changedSince, COLLECTIONS, stripRetired, hasRetired } from './sync/merge.js';
 import { uuid } from './util.js';
 
 const VAULT_KEY = 'vault';
@@ -15,6 +15,7 @@ const DEFAULT_SETTINGS = {
   syncLastPushAt: null, // letztes Sichern in die Wolke
   syncLastFile: null, // { deviceName, exportedAt } der zuletzt geladenen Datei
   mailUrl: '', // Schnellzugriff Dienstmail (Webmail im Browser)
+  divisUrl: '', // Schnellzugriff DiViS (Noteneintragung im Browser)
 };
 // Diese Einstellungen gehören zum Gerät und werden aus fremden Dateien nie übernommen.
 const DEVICE_SETTINGS = ['deviceName', 'syncLastPullAt', 'syncLastPushAt', 'syncLastFile'];
@@ -34,7 +35,8 @@ function freshState() {
 
 function normalize(s) {
   s.settings = { ...DEFAULT_SETTINGS, ...(s.settings ?? {}) };
-  s.data = { ...emptyData(), ...(s.data ?? {}) };
+  // Ehemaliges Notenmodul: Noten, Endnoten und Kategorien werden nicht mehr gespeichert
+  s.data = stripRetired({ ...emptyData(), ...(s.data ?? {}) });
   return s;
 }
 
@@ -67,9 +69,11 @@ export const store = {
     const env = await kv.get(VAULT_KEY);
     const k = await deriveKey(password, env.kdf);
     const s = await open(k, env); // wirft bei falschem Passwort
+    const migrate = hasRetired(s.data);
     key = k;
     kdf = env.kdf;
     state = normalize(s);
+    if (migrate) await persistNow(); // alte Notendaten sofort auch aus dem verschlüsselten Speicher entfernen
     navigator.storage?.persist?.().catch(() => {});
     emit();
   },

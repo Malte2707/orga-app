@@ -1,7 +1,7 @@
 // Einfache Tests im Browser: tests/test.html öffnen (über einen lokalen Server).
-import { noteToNum, parseGrade, weightedSuggestion, roundSuggestion, nearestNoteLabel, gradesForTerm } from '../js/grades.js';
 import { shortenName, parseNameList, parseCsv } from '../js/names.js';
-import { mergeData, findDuplicateStudents, changedSince } from '../js/sync/merge.js';
+import { mergeData, findDuplicateStudents, changedSince, stripRetired, hasRetired, COLLECTIONS } from '../js/sync/merge.js';
+import { divisListId, divisEntryId, divisDeadline, divisPlan, coursesForDeadline, deadlineComplete } from '../js/divis.js';
 import { newKdf, deriveKey, seal, open } from '../js/crypto.js';
 import { esc, html } from '../js/util.js';
 import { daysBetween, endOfWeek, parseLeadDays, schoolYearOf, isRelevant, alarmTrigger, buildIcs } from '../js/deadlines.js';
@@ -19,24 +19,6 @@ const eq = (name, got, want) => {
 };
 const near = (name, got, want) => eq(name, Math.round(got * 1000) / 1000, want);
 
-// Noten
-eq('1+ = 0,7', noteToNum('1+'), 0.7);
-eq('2- = 2,3', noteToNum('2-'), 2.3);
-eq('parse "2–" (Gedankenstrich)', parseGrade('notes', '2–'), '2-');
-eq('parse ungültig', parseGrade('notes', '7'), null);
-eq('parse Punkte 15', parseGrade('points', '15'), 15);
-eq('parse Punkte 16 ungültig', parseGrade('points', '16'), null);
-eq('nächste Note zu 2,2', nearestNoteLabel(2.2), '2-');
-eq('Punkte runden 9,5 → 10', roundSuggestion('points', 9.5), 10);
-
-const course = { gradeScale: 'notes', categories: [{ id: 'm', weight: 60 }, { id: 's', weight: 40 }] };
-const g = (categoryId, value, term = 1) => ({ categoryId, value, term });
-near('gewichtet 60/40', weightedSuggestion(course, [g('m', '1'), g('m', '3'), g('s', '3')]), 2.4);
-near('fehlende Kategorie wird ignoriert', weightedSuggestion(course, [g('m', '2')]), 2);
-eq('ohne Noten → null', weightedSuggestion(course, []), null);
-eq('Quartal einzeln', gradesForTerm(course, [g('m', '1', 1), g('m', '2', 2)], 2).length, 1);
-eq('Quartal kumuliert', gradesForTerm({ ...course, cumulative: true }, [g('m', '1', 1), g('m', '2', 2)], 2).length, 2);
-
 // Namen (Datensparsamkeit)
 eq('Komma-Format', shortenName('Müller, Anna'), 'Anna M.');
 eq('Vor- und Nachname', shortenName('Anna Lena Schmidt'), 'Anna Lena S.');
@@ -47,20 +29,20 @@ eq('CSV mit Kopfzeile, Zusatzspalten verworfen', parseCsv('Nachname;Vorname;Gebu
 eq('CSV Name-Spalte', parseCsv('Name,Klasse\nAnna Müller,6c'), ['Anna M.']);
 
 // Merge
-const local = { grades: { a: { id: 'a', updatedAt: 5, value: '1' }, b: { id: 'b', updatedAt: 9, value: '2' } } };
-const remote = { grades: { a: { id: 'a', updatedAt: 7, value: '3' }, b: { id: 'b', updatedAt: 3, value: '4' }, c: { id: 'c', updatedAt: 1, deleted: true } } };
+const local = { deadlines: { a: { id: 'a', updatedAt: 5, value: '1' }, b: { id: 'b', updatedAt: 9, value: '2' } } };
+const remote = { deadlines: { a: { id: 'a', updatedAt: 7, value: '3' }, b: { id: 'b', updatedAt: 3, value: '4' }, c: { id: 'c', updatedAt: 1, deleted: true } } };
 const m = mergeData(local, remote);
-eq('Merge: neuere Remote-Änderung gewinnt', m.data.grades.a.value, '3');
-eq('Merge: neuere lokale Änderung bleibt', m.data.grades.b.value, '2');
-eq('Merge: Tombstone übernommen', m.data.grades.c.deleted, true);
+eq('Merge: neuere Remote-Änderung gewinnt', m.data.deadlines.a.value, '3');
+eq('Merge: neuere lokale Änderung bleibt', m.data.deadlines.b.value, '2');
+eq('Merge: Tombstone übernommen', m.data.deadlines.c.deleted, true);
 eq('Merge: Zähler (ohne since: jede Abweichung)', [m.fromRemote, m.keptLocal, m.conflicts.length], [2, 1, 2]);
 // echte Konflikte: nur wenn beide Seiten seit dem letzten Abgleich geändert haben
 const m2 = mergeData(
-  { grades: { x: { id: 'x', updatedAt: 120, value: '2' }, y: { id: 'y', updatedAt: 50, value: '1' } } },
-  { grades: { x: { id: 'x', updatedAt: 130, value: '3' }, y: { id: 'y', updatedAt: 140, value: '4' } } },
+  { deadlines: { x: { id: 'x', updatedAt: 120, value: '2' }, y: { id: 'y', updatedAt: 50, value: '1' } } },
+  { deadlines: { x: { id: 'x', updatedAt: 130, value: '3' }, y: { id: 'y', updatedAt: 140, value: '4' } } },
   { since: 100 });
 eq('Konflikt nur bei beidseitiger Änderung', m2.conflicts.map((c) => [c.id, c.winner]), [['x', 'remote']]);
-eq('Einseitige Änderung wird still übernommen', m2.data.grades.y.value, '4');
+eq('Einseitige Änderung wird still übernommen', m2.data.deadlines.y.value, '4');
 // gleicher Zeitstempel → deterministisch, beide Richtungen gleiches Ergebnis
 const A = { notes: { n: { id: 'n', updatedAt: 5, text: 'A' } } };
 const B = { notes: { n: { id: 'n', updatedAt: 5, text: 'B' } } };
@@ -70,7 +52,54 @@ const m3 = mergeData({ notes: { n: { id: 'n', updatedAt: 200, deleted: true } } 
 eq('Neuere Löschung gewinnt', m3.data.notes.n.deleted, true);
 eq('Identische Einträge kein Konflikt', mergeData({ courses: { c: { id: 'c', updatedAt: 1, name: 'A' } } }, { courses: { c: { id: 'c', updatedAt: 1, name: 'A' } } }).conflicts.length, 0);
 eq('Dubletten erkannt', findDuplicateStudents({ students: { a: { id: 'a', courseId: 'k', displayName: 'Anna M.' }, b: { id: 'b', courseId: 'k', displayName: 'anna m.' }, c: { id: 'c', courseId: 'z', displayName: 'Anna M.' } } }).length, 1);
-eq('Änderungen seit', changedSince({ grades: { a: { updatedAt: 5 }, b: { updatedAt: 15 } }, notes: { c: { updatedAt: 20 } } }, 10), 2);
+eq('Änderungen seit', changedSince({ deadlines: { a: { updatedAt: 5 }, b: { updatedAt: 15 } }, notes: { c: { updatedAt: 20 } } }, 10), 2);
+
+// Notenmodul entfernt: alte Daten werden verworfen
+const old = {
+  grades: { g: { id: 'g', updatedAt: 1, value: '2' } }, termGrades: { t: { id: 't', updatedAt: 1, final: '2' } },
+  courses: { c: { id: 'c', updatedAt: 3, name: 'Musik', categories: [{ id: 'm', weight: 100 }], gradeScale: 'notes', currentTerm: 2, cumulative: false } },
+  notes: {},
+};
+const stripped = stripRetired(old);
+eq('Alte Noten erkannt', hasRetired(old), true);
+eq('Noten und Endnoten verworfen', ['grades', 'termGrades'].some((c) => c in stripped), false);
+eq('Kursfelder der Noten verworfen, Rest bleibt', stripped.courses.c, { id: 'c', updatedAt: 3, name: 'Musik' });
+eq('Original unverändert', 'categories' in old.courses.c, true);
+eq('Ohne Altdaten: dasselbe Objekt', stripRetired(stripped) === stripped, true);
+eq('Sammlungen ohne Noten', COLLECTIONS.includes('grades') || COLLECTIONS.includes('termGrades'), false);
+const mOld = mergeData({ courses: { c: { id: 'c', updatedAt: 3, name: 'Musik' } } }, old);
+eq('Merge mit altem Gerät: keine Noten, kein Konflikt', ['grades' in mOld.data, mOld.conflicts.length], [false, 0]);
+
+// DiViS-Checkliste
+const kurs = { id: 'k1', name: 'Musik 6c', schoolYear: '2026/27' };
+const kurs2 = { id: 'k2', name: 'PGW S1', schoolYear: '2026/27' };
+const dls = [
+  { id: 'd1', category: 'noten', term: 1, date: '2026-11-20', schoolYear: '2026/27' },
+  { id: 'd2', category: 'noten', term: 1, date: '2026-11-13', schoolYear: '2026/27', courseId: 'k1' },
+  { id: 'd3', category: 'noten', term: 2, date: '2027-01-22', schoolYear: '2026/27' },
+  { id: 'd4', category: 'noten', term: 1, date: '2025-11-20', schoolYear: '2025/26' },
+  { id: 'd5', category: 'klausur', term: 1, date: '2026-10-01', schoolYear: '2026/27' },
+];
+eq('Listen-ID ohne Schrägstrich', divisListId('k1', '2026/27'), 'divis-k1-2026-27');
+eq('Kursfrist vor allgemeiner Frist', divisDeadline(kurs, 1, dls)?.id, 'd2');
+eq('Allgemeine Frist für anderen Kurs', divisDeadline(kurs2, 1, dls)?.id, 'd1');
+eq('Anderes Schuljahr zählt nicht', divisDeadline({ ...kurs2, schoolYear: '2025/26' }, 2, dls), null);
+eq('Frist ohne Quartal-Treffer', divisDeadline(kurs, 3, dls), null);
+const store0 = {};
+const raw0 = (col, id) => store0[`${col}/${id}`] ?? null;
+const dvPlan = divisPlan([kurs], dls, raw0);
+eq('Plan: 1 Liste + 4 Einträge', [dvPlan.filter((p) => p.col === 'checklists').length, dvPlan.filter((p) => p.col === 'checklistEntries').length], [1, 4]);
+eq('Plan: Fälligkeit aus Frist', dvPlan.filter((p) => p.col === 'checklistEntries').map((p) => p.rec.dueDate), ['2026-11-13', '2027-01-22', null, null]);
+dvPlan.forEach(({ col, rec }) => { store0[`${col}/${rec.id}`] = rec; });
+eq('Plan idempotent', divisPlan([kurs], dls, raw0).length, 0);
+const moved = dls.map((d) => (d.id === 'd3' ? { ...d, date: '2027-01-29' } : d));
+eq('Verschobene Frist aktualisiert nur das Datum', divisPlan([kurs], moved, raw0), [{ col: 'checklistEntries', rec: { id: divisEntryId(divisListId('k1', '2026/27'), 2), dueDate: '2027-01-29' } }]);
+store0[`checklists/${divisListId('k1', '2026/27')}`] = { id: divisListId('k1', '2026/27'), deleted: true };
+eq('Gelöschte Liste wird nicht neu angelegt', divisPlan([kurs], dls, (col, id) => (col === 'checklists' ? raw0(col, id) : null)).length, 0);
+eq('Archivierter Kurs bekommt keine Liste', divisPlan([{ ...kurs, archived: true }], dls, () => null).length, 0);
+eq('Allgemeine Frist gilt für alle Kurse des Jahres', coursesForDeadline(dls[0], [kurs, kurs2, { ...kurs, id: 'k3', schoolYear: '2025/26' }]).map((c) => c.id), ['k1', 'k2']);
+eq('Frist erledigt, wenn alle abgehakt', deadlineComplete(dls[0], [kurs, kurs2], () => true), true);
+eq('Frist offen, wenn einer fehlt', deadlineComplete(dls[0], [kurs, kurs2], (id) => id === 'k1'), false);
 
 // Escaping
 eq('esc', esc('<b>"x"</b>'), '&lt;b&gt;&quot;x&quot;&lt;/b&gt;');

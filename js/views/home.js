@@ -1,9 +1,9 @@
-// Startseite „Heute / Diese Woche“: Fristen, fehlende Endnoten vor Stichtagen, offene Checklisten.
+// Startseite „Heute / Diese Woche“: Fristen, offene DiViS-Eintragungen vor Stichtagen, offene Checklisten.
 import { store } from '../store.js';
 import { html, todayISO, fmtDate } from '../util.js';
 import { daysBetween, endOfWeek, isRelevant, addDays } from '../deadlines.js';
 import { deadlineRow, deadlineActions, sortDeadlines, editDeadline } from './deadlines.js';
-import { missingFinals } from './courses.js';
+import { divisAlerts, divisAlertCard, divisActions, toggleEntry } from './divis.js';
 import { listCard, progressOf, todoItems } from './lists.js';
 import { syncHint } from './sync.js';
 import { calendarOccurrences, agendaHtml, calendarActions, hasCalendars } from './calendar.js';
@@ -18,22 +18,16 @@ export function homeView() {
   const thisWeek = relevant.filter((d) => d.date <= weekEnd);
   const later = relevant.filter((d) => d.date > weekEnd);
 
-  // Kurse ohne Endnote vor anstehenden Noteneintragungen
-  const courses = store.all('courses', (c) => !c.archived);
-  const gradeAlerts = [];
-  for (const d of relevant.filter((x) => x.category === 'noten' && x.term)) {
-    for (const c of courses.filter((x) => !d.courseId || x.id === d.courseId)) {
-      const m = missingFinals(c, d.term);
-      if (m.total && m.missing) gradeAlerts.push({ c, d, m });
-    }
-  }
+  // Kurse, deren Noten vor anstehenden Noteneintragungen noch nicht in DiViS abgehakt sind
+  const gradeAlerts = divisAlerts(today);
+  const alertIds = new Set(gradeAlerts.map((a) => a.e.id));
 
   // Offene Checklisten (nicht archiviert, nicht vollständig), zuerst mit Fälligkeit
   const openLists = store.all('checklists', (l) => !l.archived && l.type !== 'todo')
     .filter((l) => !progressOf(l).complete)
     .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'));
   const dueTodos = store.all('checklists', (l) => l.type === 'todo' && !l.archived)
-    .flatMap((l) => todoItems(l.id).filter((e) => !e.done && (e.dueDate ?? l.dueDate) && daysBetween(today, e.dueDate ?? l.dueDate) <= 7).map((e) => ({ e, l })))
+    .flatMap((l) => todoItems(l.id).filter((e) => !e.done && !alertIds.has(e.id) && (e.dueDate ?? l.dueDate) && daysBetween(today, e.dueDate ?? l.dueDate) <= 7).map((e) => ({ e, l })))
     .sort((a, b) => (a.e.dueDate ?? a.l.dueDate).localeCompare(b.e.dueDate ?? b.l.dueDate));
 
   const showCal = hasCalendars();
@@ -55,13 +49,7 @@ export function homeView() {
 
       ${todayLessonsCard(today)}
 
-      ${gradeAlerts.length ? html`<section class="card alert-card">
-        <h2>Endnoten fehlen</h2>
-        <ul class="list">${gradeAlerts.map(({ c, d, m }) => html`<li>
-          <a href="#/kurs/${c.id}" data-action="openTerm" data-cid="${c.id}" data-term="${d.term}">${c.name}</a>
-          <span class="small warn">${m.missing} von ${m.total} ohne Endnote Q${d.term}</span>
-          <span class="small muted">Frist ${fmtDate(d.date)}</span></li>`)}</ul>
-      </section>` : ''}
+      ${divisAlertCard(gradeAlerts, today)}
 
       ${excuses.length ? html`<section class="card">
         <h2>Entschuldigungen offen</h2>
@@ -81,7 +69,7 @@ export function homeView() {
           ${dueTodos.length ? html`<ul class="list todo-list">${dueTodos.map(({ e, l }) => {
             const due = e.dueDate ?? l.dueDate;
             return html`<li><input type="checkbox" data-change="toggleItem" data-eid="${e.id}" aria-label="Erledigt: ${e.text}">
-              <span class="grow">${e.text}<br><a class="small muted" href="#/liste/${l.id}">${l.title}</a></span>
+              <span class="grow">${e.text}<br><a class="small muted" href="#/liste/${l.id}">${[l.courseId ? store.get('courses', l.courseId)?.name : '', l.title].filter(Boolean).join(' · ')}</a></span>
               <span class="small ${due < today ? 'warn' : 'muted'}">${fmtDate(due)}</span></li>`;
           })}</ul>` : html`<p class="muted">Nichts fällig in den nächsten 7 Tagen.</p>`}
           <p class="small"><a href="#/listen">Alle Listen</a></p>
@@ -99,18 +87,14 @@ export function homeView() {
         ${openLists.length > 6 ? html`<p class="small"><a href="#/listen">… alle ${openLists.length} offenen Listen</a></p>` : ''}</section>` : ''}
 
       ${nothing ? html`<div class="empty card"><h2>Alles erledigt</h2>
-        <p>Keine anstehenden Fristen, fehlenden Endnoten oder offenen Listen.</p>
+        <p>Keine anstehenden Fristen, offenen DiViS-Eintragungen oder offenen Listen.</p>
         <p><a class="btn" href="#/kurse">Zu den Kursen</a></p></div>` : ''}`,
     actions: {
       ...deadlineActions,
       ...calendarActions,
-      toggleItem(el) { store.put('checklistEntries', { id: el.dataset.eid, done: el.checked }); },
+      ...divisActions,
+      toggleItem(el) { toggleEntry(el.dataset.eid, el.checked); },
       async addDeadline() { await editDeadline(); },
-      openTerm(el) {
-        // Kurs direkt im passenden Quartal öffnen
-        store.put('courses', { id: el.dataset.cid, currentTerm: Number(el.dataset.term) });
-        location.hash = `#/kurs/${el.dataset.cid}`;
-      },
     },
   };
 }
