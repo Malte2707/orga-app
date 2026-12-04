@@ -1,6 +1,6 @@
 // Service Worker: hält die App offline verfügbar. Es werden nur Programmdateien gecacht, keine Daten.
 // Bei jeder Änderung an einer Datei VERSION erhöhen, damit Geräte das Update bekommen.
-const VERSION = 'orga-v1.8.1';
+const VERSION = 'orga-v1.8.2';
 
 const ASSETS = [
   './',

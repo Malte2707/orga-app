@@ -3,7 +3,10 @@ import { html, toast } from '../util.js';
 
 /** Skript für den Kurzbefehl „Mail → Orga“ (Aktion „JavaScript für Automation ausführen“, nur Mac). */
 export function mailShortcutScript(appUrl) {
-  return `function run(input, parameters) {
+  return `// Mail → Orga: liest die ausgewählte Mail und öffnet die Orga-App.
+// Die eigentliche Arbeit läuft im Hintergrund, damit Mail nicht auf den Kurzbefehl warten muss
+// (sonst meldet macOS „Der Dienst … konnte nicht genutzt werden“).
+function orga() {
   const app = Application.currentApplication();
   app.includeStandardAdditions = true;
   try {
@@ -11,7 +14,7 @@ export function mailShortcutScript(appUrl) {
     const sel = Mail.selection();
     if (!sel || sel.length === 0) {
       app.displayNotification('Bitte zuerst in Mail eine Mail auswählen.', { withTitle: 'Mail → Orga' });
-      return '';
+      return;
     }
     const m = sel[0];
     const d = m.dateReceived();
@@ -24,10 +27,16 @@ export function mailShortcutScript(appUrl) {
     ].join('&');
     const url = '${appUrl}#/erfassen?' + q;
     try { app.setTheClipboardTo(url); } catch (e) {}
-    try { app.openLocation(url); } catch (e) {}
+    app.openLocation(url);
   } catch (e) {
     try { app.displayNotification(String(e), { withTitle: 'Mail → Orga: Fehler' }); } catch (e2) {}
   }
+}
+
+function run(input, parameters) {
+  const app = Application.currentApplication();
+  app.includeStandardAdditions = true;
+  app.doShellScript("/usr/bin/osascript -l JavaScript - <<'ORGA' >/dev/null 2>&1 &\\n" + orga.toString() + "\\norga();\\nORGA");
   return '';
 }`;
 }
