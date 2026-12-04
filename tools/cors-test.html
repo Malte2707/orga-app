@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebDAV-CORS-Test</title>
+<style>
+  body { font: 16px/1.5 -apple-system, system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; color: #1d2433; background: #f6f7f9; }
+  label { display: block; margin-top: .8rem; font-weight: 600; }
+  input { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; border: 1px solid #c5cad3; border-radius: 8px; }
+  button { margin-top: 1rem; font: inherit; padding: .6rem 1.2rem; border: 0; border-radius: 8px; background: #2f5d8a; color: #fff; }
+  pre { white-space: pre-wrap; background: #fff; border: 1px solid #dde1e7; border-radius: 8px; padding: .8rem; }
+  @media (prefers-color-scheme: dark) { body { background: #15181e; color: #e6e9ef; } pre, input { background: #1f232b; color: inherit; border-color: #39404c; } }
+</style>
+</head>
+<body>
+<h1>WebDAV-CORS-Test</h1>
+<p>Prüft, ob dieser Browser den WebDAV-Server direkt ansprechen darf (PROPFIND mit Authorization-Header).
+Zugangsdaten werden nicht gespeichert und nur an die eingetragene Adresse gesendet.</p>
+<form id="f">
+  <label>WebDAV-URL <input name="url" type="url" required placeholder="https://cloudfiles.…/remote.php/dav/files/…/"></label>
+  <label>Benutzername <input name="user" autocomplete="username" required></label>
+  <label>Passwort <input name="pass" type="password" autocomplete="current-password" required></label>
+  <button>Testen</button>
+</form>
+<pre id="out">Noch kein Test.</pre>
+<script>
+document.getElementById('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const out = document.getElementById('out');
+  out.textContent = 'Teste …';
+  try {
+    const res = await fetch(fd.get('url'), {
+      method: 'PROPFIND',
+      headers: { 'Authorization': 'Basic ' + btoa(unescape(encodeURIComponent(fd.get('user') + ':' + fd.get('pass')))), 'Depth': '0' },
+    });
+    out.textContent = 'Antwort erhalten: HTTP ' + res.status + '\n→ CORS ist ERLAUBT. Direkter Sync aus der Web-App ist möglich.';
+  } catch (err) {
+    out.textContent = 'Netzwerk-/CORS-Fehler: ' + err.message + '\n→ Der Server lässt Browser-Zugriffe von dieser Adresse NICHT zu (oder ist nicht erreichbar).';
+  }
+});
+</script>
+</body>
+</html>

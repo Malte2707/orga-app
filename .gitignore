@@ -1,0 +1,6 @@
+.DS_Store
+*.enc.json
+*.csv
+node_modules/
+.claude/
+Konzept-Orga-App-v1.md

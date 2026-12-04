@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <title>Orga</title>
+  <meta name="description" content="Persönliche Orga-App für Lehrkräfte – lokal und verschlüsselt">
+  <meta name="theme-color" content="#2f5d8a" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#15181e" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Orga">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <div id="lock" class="lock" hidden></div>
+
+  <div id="shell" class="shell" hidden>
+    <header class="topbar">
+      <a class="brand" href="#/"><img src="icons/icon-192.png" alt="" width="28" height="28"> Orga</a>
+      <nav class="mainnav" aria-label="Hauptnavigation">
+        <a href="#/" data-nav="start"><span class="ni" aria-hidden="true">⌂</span><span>Heute</span></a>
+        <a href="#/kurse" data-nav="kurse"><span class="ni" aria-hidden="true">▦</span><span>Kurse</span></a>
+        <a href="#/listen" data-nav="listen"><span class="ni" aria-hidden="true">☑︎</span><span>Listen</span></a>
+        <a href="#/fristen" data-nav="fristen"><span class="ni" aria-hidden="true">◷</span><span>Fristen</span></a>
+        <a href="#/einstellungen" data-nav="einstellungen"><span class="ni" aria-hidden="true">⚙︎</span><span class="lbl-long">Einstellungen</span><span class="lbl-short">Mehr</span></a>
+        <a href="#/suche" data-nav="suche" class="desktop-only" title="Suchen (⌘K)" aria-label="Suche"><span class="ni" aria-hidden="true">⌕</span><span>Suche</span></a>
+        <a href="#" data-mail class="desktop-only hidden" target="_blank" rel="noopener noreferrer" title="Dienstmail im Browser öffnen" aria-label="Mail"><span class="ni" aria-hidden="true">✉︎</span><span>Mail</span></a>
+        <a href="#/hilfe" data-nav="hilfe" class="desktop-only" title="Hilfe" aria-label="Hilfe"><span class="ni" aria-hidden="true">?</span><span>Hilfe</span></a>
+        <button type="button" data-lock title="Jetzt sperren" aria-label="Sperren"><span class="ni" aria-hidden="true">🔒︎</span><span>Sperren</span></button>
+      </nav>
+    </header>
+    <main id="view" tabindex="-1"></main>
+  </div>
+
+  <div id="update-bar" class="update-bar" hidden>
+    Neue Version verfügbar. <button type="button" class="btn small primary">Jetzt aktualisieren</button>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript>Diese App benötigt JavaScript.</noscript>
+</body>
+</html>
