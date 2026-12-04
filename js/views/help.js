@@ -4,24 +4,31 @@ import { html, toast } from '../util.js';
 /** Skript für den Kurzbefehl „Mail → Orga“ (Aktion „JavaScript für Automation ausführen“, nur Mac). */
 export function mailShortcutScript(appUrl) {
   return `function run(input, parameters) {
-  const Mail = Application('Mail');
-  const sel = Mail.selection();
-  if (!sel || sel.length === 0) return 'Bitte zuerst in Mail eine Mail auswählen.';
-  const m = sel[0];
-  const d = m.dateReceived();
-  const pad = (n) => String(n).padStart(2, '0');
-  const q = [
-    'titel=' + encodeURIComponent(m.subject() || ''),
-    'von=' + encodeURIComponent(m.sender() || ''),
-    'datum=' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()),
-    'link=' + encodeURIComponent('message://%3c' + m.messageId() + '%3e'),
-  ].join('&');
-  const url = '${appUrl}#/erfassen?' + q;
   const app = Application.currentApplication();
   app.includeStandardAdditions = true;
-  app.setTheClipboardTo(url);
-  app.openLocation(url);
-  return url;
+  try {
+    const Mail = Application('Mail');
+    const sel = Mail.selection();
+    if (!sel || sel.length === 0) {
+      app.displayNotification('Bitte zuerst in Mail eine Mail auswählen.', { withTitle: 'Mail → Orga' });
+      return '';
+    }
+    const m = sel[0];
+    const d = m.dateReceived();
+    const pad = (n) => String(n).padStart(2, '0');
+    const q = [
+      'titel=' + encodeURIComponent(m.subject() || ''),
+      'von=' + encodeURIComponent(m.sender() || ''),
+      'datum=' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()),
+      'link=' + encodeURIComponent('message://%3c' + m.messageId() + '%3e'),
+    ].join('&');
+    const url = '${appUrl}#/erfassen?' + q;
+    try { app.setTheClipboardTo(url); } catch (e) {}
+    try { app.openLocation(url); } catch (e) {}
+  } catch (e) {
+    try { app.displayNotification(String(e), { withTitle: 'Mail → Orga: Fehler' }); } catch (e2) {}
+  }
+  return '';
 }`;
 }
 
@@ -124,7 +131,8 @@ export function helpView({ query } = {}) {
               <li>Aktion <strong>„JavaScript für Automation ausführen“</strong> hinzufügen und den vorhandenen Text durch dieses Skript ersetzen:
                 <button type="button" class="btn small" data-action="copyScript">Skript kopieren</button></li>
               <li>Rechts unter <strong>Details</strong> (ⓘ): <strong>„Als Schnellaktion verwenden“</strong> und
-                <strong>„Tastaturkurzbefehl hinzufügen“</strong> (z. B. <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>M</kbd>).</li>
+                <strong>„Tastaturkurzbefehl hinzufügen“</strong> (z. B. <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>O</kbd>; in Mail schon belegte Kombinationen gehen nicht).</li>
+              <li>Im Kurzbefehl darf nur diese eine Aktion stehen (plus „Eingabe von Schnellaktionen erhalten“ oben) – keine „Aus Menü auswählen“-Aktion.</li>
               <li>Beim ersten Start fragt der Mac, ob Kurzbefehle <strong>Mail steuern</strong> darf → erlauben.</li></ol>
             <h3>Benutzen</h3>
             <ol><li>In Apple Mail eine Mail auswählen und den Tastaturkurzbefehl drücken (oder Menü Mail → Dienste → „Mail → Orga“).</li>
